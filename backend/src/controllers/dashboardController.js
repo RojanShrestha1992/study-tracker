@@ -3,6 +3,7 @@ import StudySession from '../models/StudySession.js'
 import Task from '../models/Task.js'
 import Badge from '../models/Badge.js'
 import UserBadge from '../models/UserBadge.js'
+import { calculateLevel } from '../utils/xpUtils.js'
 
 function getUTCDateParts(date = new Date()) {
   return {
@@ -69,6 +70,18 @@ export async function getDashboard(req, res, next) {
 
     const todaySessionsCount = todaySessions.length
     const todayStudyMinutes = todaySessions.reduce((sum, s) => sum + Number(s.duration || 0), 0)
+    const levelData = calculateLevel(user?.totalXP || 0)
+    const dashboardUser = {
+      ...user,
+      levelInfo: {
+        level: levelData.level,
+        title: levelData.title,
+        currentLevelXP: levelData.currentLevelXP,
+        nextLevelXP: levelData.nextLevelXP,
+        progress: levelData.progress,
+        xpNeededForNext: levelData.xpNeededForNext,
+      },
+    }
 
     // weeklyStudyData: 7 objects oldest -> newest (UTC), including today
     const weeklyStudyData = Array.from({ length: 7 }, (_, idx) => {
@@ -147,7 +160,7 @@ export async function getDashboard(req, res, next) {
     res.json({
       success: true,
       data: {
-        user,
+        user: dashboardUser,
         todaySessionsCount,
         todayStudyMinutes,
         weeklyStudyData,

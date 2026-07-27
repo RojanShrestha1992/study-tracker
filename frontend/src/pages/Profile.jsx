@@ -10,6 +10,7 @@ import EmptyState from '../components/ui/EmptyState.jsx'
 import SkeletonLoader, { SkeletonGroup } from '../components/ui/SkeletonLoader.jsx'
 import EditableUsername from '../components/profile/EditableUsername.jsx'
 import AvatarModal from '../components/profile/AvatarModal.jsx'
+import { getLevelInfo } from '../utils/leveling.js'
 
 function formatMemberSince(dateString) {
   if (!dateString) return 'Recently joined'
@@ -64,13 +65,7 @@ function Profile() {
     }
   }, [addToast])
 
-  const levelInfo = user?.levelInfo || {
-    currentLevelXP: 0,
-    nextLevelXP: 500,
-    progress: 0,
-    level: 1,
-    title: 'Student',
-  }
+  const levelInfo = user?.levelInfo || getLevelInfo(user?.totalXP || 0)
 
   const unlockedBadges = useMemo(() => badges.filter((badge) => badge.unlocked), [badges])
   const totalBadges = stats?.totalBadgesMasterList || badges.length

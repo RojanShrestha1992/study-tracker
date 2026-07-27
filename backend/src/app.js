@@ -14,12 +14,26 @@ import { notFound, errorHandler } from './middleware/errorMiddleware.js'
 
 const app = express()
 
-const clientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:5173'
+const configuredOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+
+const normalizeOrigin = (origin) => origin?.replace(/\/$/, '')
+const allowedOrigins = new Set(configuredOrigins.flatMap((origin) => [origin, normalizeOrigin(origin)]))
 
 // Allow the frontend app to call this API from the configured origin.
 app.use(
   cors({
-    origin: clientOrigin,
+    origin: (origin, callback) => {
+      if (!origin) {
+        callback(null, true)
+        return
+      }
+
+      const normalizedOrigin = normalizeOrigin(origin)
+      callback(null, allowedOrigins.has(normalizedOrigin) || allowedOrigins.has(origin))
+    },
     credentials: true,
   })
 )

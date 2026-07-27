@@ -91,7 +91,6 @@ export async function loginUser(req, res, next) {
 
     const normalizedEmail = email.trim().toLowerCase()
 
-    // Explicitly include password because schema sets select:false by default.
     const user = await User.findOne({ email: normalizedEmail }).select('+password')
 
     if (!user) {
@@ -107,7 +106,6 @@ export async function loginUser(req, res, next) {
 
     sendAuthResponse(res, user, 200)
   } catch (error) {
-    // Forward unexpected errors to centralized error middleware.
     next(error)
   }
 }

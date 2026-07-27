@@ -35,18 +35,19 @@ function calculateLevel(totalXP) {
     level += 1
   }
 
-  const currentLevelXP = LEVEL_THRESHOLDS[level - 1] || 0
+  const previousLevelXP = LEVEL_THRESHOLDS[level - 1] || 0
   const nextLevelXP = LEVEL_THRESHOLDS[level] ?? LEVEL_THRESHOLDS[LEVEL_THRESHOLDS.length - 1]
-  const xpInCurrentLevel = totalXP - currentLevelXP
+  const xpInCurrentLevel = Math.max(totalXP - previousLevelXP, 0)
   const xpNeededForNext = Math.max(nextLevelXP - totalXP, 0)
-  const progress = nextLevelXP === currentLevelXP
+  const xpRangeForCurrentLevel = Math.max(nextLevelXP - previousLevelXP, 1)
+  const progress = nextLevelXP === previousLevelXP
     ? 100
-    : Math.min(100, Math.max(0, (xpInCurrentLevel / (nextLevelXP - currentLevelXP)) * 100))
+    : Math.min(100, Math.max(0, (xpInCurrentLevel / xpRangeForCurrentLevel) * 100))
 
   return {
     level,
     title: LEVEL_TITLES[Math.min(level - 1, LEVEL_TITLES.length - 1)],
-    currentLevelXP,
+    currentLevelXP: xpInCurrentLevel,
     nextLevelXP,
     progress,
     xpNeededForNext,

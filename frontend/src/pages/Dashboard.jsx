@@ -11,6 +11,7 @@ import TodayTasksList from '../components/dashboard/TodayTasksList.jsx'
 import RecentSessionsList from '../components/dashboard/RecentSessionsList.jsx'
 import Button from '../components/ui/Button.jsx'
 import { SkeletonGroup } from '../components/ui/SkeletonLoader.jsx'
+import { getLevelInfo } from '../utils/leveling.js'
 
 function Dashboard() {
   const navigate = useNavigate()
@@ -50,24 +51,16 @@ function Dashboard() {
     }
   }, [addToast])
 
-  const levelInfo = user?.levelInfo || {
-    level: 1,
-    title: 'Student',
-    currentLevelXP: 0,
-    nextLevelXP: 500,
-    progress: 0,
-    xpNeededForNext: 500,
-  }
-
   const todaySessionsCount = dashboard?.todaySessionsCount || 0
   const todayStudyMinutes = dashboard?.todayStudyMinutes || 0
   const dashboardUser = dashboard?.user || {}
+  const totalXP = Number(dashboardUser.totalXP ?? user?.totalXP ?? 0)
+  const levelInfo = dashboardUser.levelInfo || user?.levelInfo || getLevelInfo(totalXP)
 
   const weeklyStudyData = dashboard?.weeklyStudyData || []
   const recentBadges = dashboard?.recentBadges || []
   const todayTasks = dashboard?.todayTasks || []
   const recentSessions = dashboard?.recentSessions || []
-  const totalXP = Number(dashboardUser.totalXP ?? user?.totalXP ?? 0)
 
   const refreshDashboard = async () => {
     try {
@@ -79,11 +72,25 @@ function Dashboard() {
   }
 
   const handleQuickComplete = async (taskId) => {
+    const previousDashboard = dashboard
+
+    setDashboard((prev) => {
+      if (!prev) return prev
+
+      return {
+        ...prev,
+        todayTasks: prev.todayTasks.map((task) =>
+          task._id === taskId ? { ...task, status: 'completed' } : task
+        ),
+      }
+    })
+
     try {
       await api.put(`/api/tasks/${taskId}/complete`)
       await fetchUser()
       await refreshDashboard()
     } catch (error) {
+      setDashboard(previousDashboard)
       addToast(error.response?.data?.message || 'Unable to complete task', 'error')
     }
   }
