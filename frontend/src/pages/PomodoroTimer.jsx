@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Button from '../components/ui/Button.jsx'
 import CircularTimer from '../components/timer/CircularTimer.jsx'
@@ -6,12 +6,13 @@ import XPPopup from '../components/timer/XPPopup.jsx'
 import useTimerStore from '../stores/timerStore.js'
 import useToastStore from '../stores/toastStore.js'
 import useUserStore from '../stores/userStore.js'
+import useSoundStore from '../stores/soundStore.js'
+import { playSound } from '../utils/sounds.js'
 import api from '../utils/api.js'
 
 function PomodoroTimer() {
   const navigate = useNavigate()
   const addToast = useToastStore((state) => state.addToast)
-  const fetchUser = useUserStore((state) => state.fetchUser)
   const user = useUserStore((state) => state.user)
 
   const mode = useTimerStore((state) => state.mode)
@@ -50,7 +51,6 @@ function PomodoroTimer() {
         addToast('Unable to load subjects', 'error')
       }
     }
-
     loadSubjects()
   }, [addToast])
 
@@ -63,7 +63,6 @@ function PomodoroTimer() {
 
   useEffect(() => {
     if (!selectedSubjectId) return
-
     const loadTasks = async () => {
       try {
         const { data } = await api.get(`/api/tasks?subjectId=${selectedSubjectId}&status=pending`)
@@ -72,19 +71,25 @@ function PomodoroTimer() {
         addToast('Unable to load tasks', 'error')
       }
     }
-
     loadTasks()
   }, [selectedSubjectId, addToast])
 
   useEffect(() => {
     if (!isRunning) return
-
     const interval = window.setInterval(() => tick(), 1000)
     return () => window.clearInterval(interval)
   }, [isRunning, tick])
 
+  const soundEnabled = useSoundStore((s) => s.soundEnabled)
+
   useEffect(() => {
     if (timeLeft !== 0) return
+
+    if (mode === 'focus') {
+      playSound('timerComplete', soundEnabled)
+    } else {
+      playSound('breakComplete', soundEnabled)
+    }
 
     const finishSession = async () => {
       if (mode === 'focus' && user?.settings) {
@@ -94,13 +99,11 @@ function PomodoroTimer() {
             taskId: selectedTaskId || null,
             duration: user.settings.workDuration,
           })
-
           setPopupData(data)
           addToast(`+${data.xpEarned} XP earned`, 'badge')
-          await fetchUser()
 
-          const nextMode = sessionCount === user.settings.sessionsBeforeLongBreak ? 'longBreak' : 'shortBreak'
-          const nextSessionCount = sessionCount === user.settings.sessionsBeforeLongBreak ? 1 : sessionCount + 1
+          const nextMode = sessionCount >= user.settings.sessionsBeforeLongBreak ? 'longBreak' : 'shortBreak'
+          const nextSessionCount = sessionCount >= user.settings.sessionsBeforeLongBreak ? 1 : sessionCount + 1
           switchMode(nextMode, user.settings)
           useTimerStore.setState({ sessionCount: nextSessionCount })
           pause()
@@ -114,29 +117,26 @@ function PomodoroTimer() {
     }
 
     finishSession()
-  }, [timeLeft, mode, user, selectedSubjectId, selectedTaskId, sessionCount, addToast, fetchUser, switchMode, pause])
+  }, [timeLeft, mode, user?.settings, selectedSubjectId, selectedTaskId, sessionCount, addToast, switchMode, pause, soundEnabled])
 
   const handleStart = () => {
     if (!selectedSubjectId) {
       addToast('Select a subject first', 'error')
       return
     }
-
     start()
   }
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-sand bg-surface  p-6">
+      <div className="rounded-2xl border border-sand bg-surface p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <h1 className="text-3xl font-bold text-espresso">⏱️ Pomodoro Timer</h1>
             <p className="mt-1 text-warmgray">Stay in flow and track your progress.</p>
           </div>
-          <div className={`rounded-full px-3 py-1 text-sm font-medium ${mode === 'focus' ? 'bg-primary-light text-primary' : mode === 'shortBreak' ? 'bg-accent/10 text-accent' : 'bg-sand text-espresso'}`}>
             {mode === 'focus' ? 'Focus' : mode === 'shortBreak' ? 'Short Break' : 'Long Break'}
           </div>
-        </div>
       </div>
 
       {!loading && subjects.length === 0 ? (
@@ -151,17 +151,16 @@ function PomodoroTimer() {
               <CircularTimer timeLeft={timeLeft} totalTime={totalTime} mode={mode} />
             </div>
             <div className="mt-6 text-center">
-              <p className="text-sm text-warmgray">Session {sessionCount} of 4</p>
+              <p className="text-sm text-warmgray">Session {sessionCount} of {user?.settings?.sessionsBeforeLongBreak || 4}</p>
               <div className="mt-4 flex flex-wrap justify-center gap-3">
                 {!isRunning ? (
                   <Button onClick={handleStart} disabled={!selectedSubjectId}>Start</Button>
                 ) : (
                   <Button variant="secondary" onClick={pause}>Pause</Button>
                 )}
-                <Button variant="ghost" onClick={reset}>Reset</Button>
-                <Button variant="ghost" onClick={() => { skip(); pause(); }} >Skip</Button>
+                <Button variant="ghost" onClick={() => reset(user?.settings)}>Reset</Button>
+                <Button variant="ghost" onClick={() => skip(user?.settings)}>Skip</Button>
               </div>
-            </div>
           </div>
 
           <div className="space-y-4 rounded-3xl border border-sand bg-surface p-6 shadow-warm">
@@ -183,7 +182,6 @@ function PomodoroTimer() {
                 ))}
               </select>
             </div>
-          </div>
         </div>
       )}
 

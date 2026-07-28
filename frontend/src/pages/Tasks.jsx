@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import api from '../utils/api.js'
 import useToastStore from '../stores/toastStore.js'
 import useUserStore from '../stores/userStore.js'
+import useSoundStore from '../stores/soundStore.js'
+import { playSound } from '../utils/sounds.js'
 import EmptyState from '../components/ui/EmptyState.jsx'
 import TaskCard from '../components/tasks/TaskCard.jsx'
 import AddTaskModal from '../components/tasks/AddTaskModal.jsx'
@@ -14,6 +16,7 @@ function Tasks() {
   const fetchUser = useUserStore((state) => state.fetchUser)
 
   const [tasks, setTasks] = useState([])
+  const soundEnabled = useSoundStore((s) => s.soundEnabled)
   const [filter, setFilter] = useState('all')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -61,11 +64,14 @@ function Tasks() {
       const { data } = await api.put(`/api/tasks/${taskId}/complete`)
       addToast(`+${data.xpEarned} XP earned!`, 'success')
 
+      playSound('xpEarned', soundEnabled)
+
       if (data.leveledUp) {
         addToast(`🎉 Level Up! Now Level ${data.newLevel}`, 'info')
       }
 
       if (Array.isArray(data.newlyUnlockedBadges) && data.newlyUnlockedBadges.length) {
+        setTimeout(() => playSound('badgeUnlock', soundEnabled), 500)
         for (const b of data.newlyUnlockedBadges) {
           addToast(`🏆 ${b.name} unlocked!`, 'badge')
         }

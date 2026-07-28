@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom'
 import Sidebar from './Sidebar.jsx'
 import ToastContainer from '../ui/ToastContainer.jsx'
 import useUserStore from '../../stores/userStore.js'
+import useSoundStore from '../../stores/soundStore.js'
 
 function DashboardLayout() {
   const fetchUser = useUserStore((state) => state.fetchUser)
@@ -11,6 +12,14 @@ function DashboardLayout() {
   useEffect(() => {
     fetchUser()
   }, [fetchUser])
+
+  const user = useUserStore((s) => s.user)
+
+  useEffect(() => {
+    if (user?.settings?.soundEnabled !== undefined) {
+      useSoundStore.getState().initFromUser(user)
+    }
+  }, [user])
 
   if (loading) {
     return (

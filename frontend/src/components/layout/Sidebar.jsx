@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import useUserStore from '../../stores/userStore.js'
+import useSoundStore from '../../stores/soundStore.js'
 import { getAvatar } from '../../utils/avatars.js'
 
 const links = [
@@ -19,6 +20,8 @@ function Sidebar() {
   const navigate = useNavigate()
   const user = useUserStore((state) => state.user)
   const clearUser = useUserStore((state) => state.clearUser)
+  const soundEnabled = useSoundStore((s) => s.soundEnabled)
+  const toggleSound = useSoundStore((s) => s.toggleSound)
 
   const handleLogout = () => {
     localStorage.removeItem('token')
@@ -67,10 +70,18 @@ function Sidebar() {
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-badge font-semibold text-white">
                 <span className="text-lg">{avatarEmoji}</span>
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-espresso">{displayName}</p>
                 <p className="text-xs text-warmgray">Level {user?.level ?? 1} {levelTitle}</p>
               </div>
+              <button
+                type="button"
+                onClick={toggleSound}
+                title={soundEnabled ? 'Mute sounds' : 'Unmute sounds'}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-warmgray hover:bg-primary-light hover:text-primary"
+              >
+                {soundEnabled ? '🔊' : '🔇'}
+              </button>
             </div>
             <button type="button" onClick={handleLogout} className="mt-4 w-full rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-left text-sm text-red-600 hover:bg-red-100">
               Logout

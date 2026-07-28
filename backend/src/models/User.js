@@ -63,6 +63,10 @@ const userSchema = new mongoose.Schema(
         type: Number,
         default: 4,
       },
+      soundEnabled: {
+        type: Boolean,
+        default: true,
+      },
     },
     createdAt: {
       type: Date,

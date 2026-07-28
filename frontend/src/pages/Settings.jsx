@@ -4,6 +4,7 @@ import api from '../utils/api.js'
 import useToastStore from '../stores/toastStore.js'
 import useTimerStore from '../stores/timerStore.js'
 import useUserStore from '../stores/userStore.js'
+import useSoundStore from '../stores/soundStore.js'
 import Button from '../components/ui/Button.jsx'
 import DeleteAccountModal from '../components/settings/DeleteAccountModal.jsx'
 
@@ -22,6 +23,8 @@ function Settings() {
   const clearUser = useUserStore((state) => state.clearUser)
   const timerRunning = useTimerStore((state) => state.isRunning)
   const initTimer = useTimerStore((state) => state.initTimer)
+  const soundEnabled = useSoundStore((s) => s.soundEnabled)
+  const setSoundEnabled = useSoundStore((s) => s.setSoundEnabled)
 
   const [form, setForm] = useState(DEFAULT_SETTINGS)
   const [original, setOriginal] = useState(DEFAULT_SETTINGS)
@@ -174,6 +177,30 @@ function Settings() {
           <Button variant="secondary" onClick={handleReset}>
             Reset to Defaults
           </Button>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-sand bg-surface p-6 shadow-warm">
+        <h2 className="mb-1 text-xl font-semibold text-espresso">🔊 Sound Preferences</h2>
+        <p className="mb-6 text-sm text-warmgray">Control audio feedback during your study sessions</p>
+
+        <div className="flex items-center justify-between">
+          <div>
+            <label className="block font-medium text-espresso">Enable sound effects</label>
+            <p className="text-xs text-warmgray">Play sounds when timer ends, XP is earned, and badges are unlocked</p>
+          </div>
+          <label className="relative inline-flex cursor-pointer items-center">
+            <input
+              type="checkbox"
+              checked={soundEnabled}
+              onChange={() => {
+                setSoundEnabled(!soundEnabled)
+                addToast('Sound settings updated', 'success')
+              }}
+              className="peer sr-only"
+            />
+            <div className="h-6 w-11 rounded-full border border-sand bg-cream after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-warmgray after:transition-all peer-checked:bg-primary peer-checked:after:translate-x-full peer-checked:after:bg-white" />
+          </label>
         </div>
       </section>
 

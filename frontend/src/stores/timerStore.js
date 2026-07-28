@@ -10,6 +10,13 @@ const initialState = {
   selectedTaskId: null,
 }
 
+function getDurationForMode(mode, settings) {
+  const dur = settings || { workDuration: 25, shortBreak: 5, longBreak: 15 }
+  if (mode === 'focus') return dur.workDuration * 60
+  if (mode === 'shortBreak') return dur.shortBreak * 60
+  return dur.longBreak * 60
+}
+
 const useTimerStore = create(
   persist(
     (set, get) => ({
@@ -17,31 +24,32 @@ const useTimerStore = create(
 
       start: () => set({ isRunning: true }),
       pause: () => set({ isRunning: false }),
-      reset: () => set((state) => ({ isRunning: false, timeLeft: state.mode === 'focus' ? 1500 : state.mode === 'shortBreak' ? 300 : 900 })),
-      skip: () => set({ isRunning: false, timeLeft: 1500 }),
+      reset: (settings) => set((state) => ({
+        isRunning: false,
+        timeLeft: getDurationForMode(state.mode, settings),
+      })),
+      skip: (settings) => set((state) => {
+        const dur = settings || { workDuration: 25, shortBreak: 5, longBreak: 15, sessionsBeforeLongBreak: 4 }
+        const { mode, sessionCount } = state
+
+        if (mode === 'focus') {
+          const nextMode = sessionCount >= dur.sessionsBeforeLongBreak ? 'longBreak' : 'shortBreak'
+          return { mode: nextMode, timeLeft: getDurationForMode(nextMode, dur), isRunning: false }
+        }
+
+        return { mode: 'focus', timeLeft: getDurationForMode('focus', dur), isRunning: false }
+      }),
       tick: () => set((state) => ({ timeLeft: state.timeLeft > 0 ? state.timeLeft - 1 : 0 })),
       setSubject: (id) => set({ selectedSubjectId: id, selectedTaskId: null }),
       setTask: (id) => set({ selectedTaskId: id }),
       switchMode: (newMode, durations) => {
-        const nextDuration =
-          newMode === 'focus'
-            ? durations.workDuration * 60
-            : newMode === 'shortBreak'
-              ? durations.shortBreak * 60
-              : durations.longBreak * 60
-
-        set({ mode: newMode, timeLeft: nextDuration, isRunning: false })
+        set({ mode: newMode, timeLeft: getDurationForMode(newMode, durations), isRunning: false })
       },
       initTimer: (settings) => {
         const current = get()
-        const target =
-          current.mode === 'focus'
-            ? settings.workDuration * 60
-            : current.mode === 'shortBreak'
-              ? settings.shortBreak * 60
-              : settings.longBreak * 60
+        const target = getDurationForMode(current.mode, settings)
 
-        if (current.timeLeft === initialState.timeLeft && current.mode === 'focus' && !current.isRunning) {
+        if (!current.isRunning && current.timeLeft !== target) {
           set({ timeLeft: target })
         }
       },

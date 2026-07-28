@@ -80,7 +80,7 @@ export async function updateUsername(req, res, next) {
 
 export async function updateSettings(req, res, next) {
   try {
-    const { workDuration, shortBreak, longBreak, sessionsBeforeLongBreak } = req.body
+    const { workDuration, shortBreak, longBreak, sessionsBeforeLongBreak, soundEnabled } = req.body
     const user = await User.findById(req.user._id)
 
     if (!user) {
@@ -91,6 +91,7 @@ export async function updateSettings(req, res, next) {
     if (shortBreak !== undefined) user.settings.shortBreak = shortBreak
     if (longBreak !== undefined) user.settings.longBreak = longBreak
     if (sessionsBeforeLongBreak !== undefined) user.settings.sessionsBeforeLongBreak = sessionsBeforeLongBreak
+    if (soundEnabled !== undefined) user.settings.soundEnabled = soundEnabled
 
     await user.save()
 

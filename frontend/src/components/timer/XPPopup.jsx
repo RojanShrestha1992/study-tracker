@@ -1,6 +1,18 @@
 import { useEffect } from 'react'
+import useSoundStore from '../../stores/soundStore.js'
+import { playSound } from '../../utils/sounds.js'
 
 function XPPopup({ data, onClose }) {
+  const soundEnabled = useSoundStore((s) => s.soundEnabled)
+
+  useEffect(() => {
+    playSound('xpEarned', soundEnabled)
+
+    if (data.leveledUp) {
+      setTimeout(() => playSound('levelUp', soundEnabled), 500)
+    }
+  }, [soundEnabled, data.leveledUp])
+
   useEffect(() => {
     const timer = window.setTimeout(onClose, 4000)
     return () => window.clearTimeout(timer)
