@@ -1,119 +1,148 @@
-import { useEffect, useMemo, useState } from 'react'
-import api from '../utils/api.js'
-import useToastStore from '../stores/toastStore.js'
-import useUserStore from '../stores/userStore.js'
-import useSoundStore from '../stores/soundStore.js'
-import { playSound } from '../utils/sounds.js'
-import EmptyState from '../components/ui/EmptyState.jsx'
-import TaskCard from '../components/tasks/TaskCard.jsx'
-import AddTaskModal from '../components/tasks/AddTaskModal.jsx'
-import Button from '../components/ui/Button.jsx'
-import ConfirmDialog from '../components/ui/ConfirmDialog.jsx'
-import { SkeletonGroup } from '../components/ui/SkeletonLoader.jsx'
+import { useEffect, useMemo, useState } from "react";
+import api from "../utils/api.js";
+import useToastStore from "../stores/toastStore.js";
+import useUserStore from "../stores/userStore.js";
+import useSoundStore from "../stores/soundStore.js";
+import { playSound } from "../utils/sounds.js";
+import EmptyState from "../components/ui/EmptyState.jsx";
+import TaskCard from "../components/tasks/TaskCard.jsx";
+import AddTaskModal from "../components/tasks/AddTaskModal.jsx";
+import Button from "../components/ui/Button.jsx";
+import ConfirmDialog from "../components/ui/ConfirmDialog.jsx";
+import { SkeletonGroup } from "../components/ui/SkeletonLoader.jsx";
 
 function Tasks() {
-  const addToast = useToastStore((state) => state.addToast)
-  const fetchUser = useUserStore((state) => state.fetchUser)
+  const addToast = useToastStore((state) => state.addToast);
+  const fetchUser = useUserStore((state) => state.fetchUser);
 
-  const [tasks, setTasks] = useState([])
-  const soundEnabled = useSoundStore((s) => s.soundEnabled)
-  const [filter, setFilter] = useState('all')
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [taskToDelete, setTaskToDelete] = useState(null)
+  const [tasks, setTasks] = useState([]);
+  const soundEnabled = useSoundStore((s) => s.soundEnabled);
+  const [filter, setFilter] = useState("all");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [taskToDelete, setTaskToDelete] = useState(null);
 
-  const fetchTasks = async () => {
+  const fetchTasks = async (showLoading = false) => {
     try {
-      setLoading(true)
-      const { data } = await api.get('/api/tasks')
-      const list = data.tasks || []
+      if (showLoading) setLoading(true);
+      const { data } = await api.get("/api/tasks");
+      const list = data.tasks || [];
 
-      const pending = list.filter((t) => t.status !== 'completed')
-      const completed = list.filter((t) => t.status === 'completed')
+      const pending = list.filter((t) => t.status !== "completed");
+      const completed = list.filter((t) => t.status === "completed");
 
-      pending.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-      completed.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      pending.sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      );
+      completed.sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      );
 
-      setTasks([...pending, ...completed])
+      setTasks([...pending, ...completed]);
     } catch (error) {
-      addToast(error.response?.data?.message || 'Unable to load tasks', 'error')
+      addToast(
+        error.response?.data?.message || "Unable to load tasks",
+        "error",
+      );
     } finally {
-      setLoading(false)
+      if (showLoading) setLoading(false);
     }
-  }
+  };
 
   useEffect(() => {
-    fetchTasks()
-  }, [])
+    fetchTasks(true);
+  }, []);
 
   const visible = useMemo(() => {
-    if (filter === 'pending') return tasks.filter((t) => t.status !== 'completed')
-    if (filter === 'completed') return tasks.filter((t) => t.status === 'completed')
-    return tasks
-  }, [tasks, filter])
+    if (filter === "pending")
+      return tasks.filter((t) => t.status !== "completed");
+    if (filter === "completed")
+      return tasks.filter((t) => t.status === "completed");
+    return tasks;
+  }, [tasks, filter]);
 
-  const pendingCount = tasks.filter((t) => t.status !== 'completed').length
-  const completedCount = tasks.filter((t) => t.status === 'completed').length
+  const pendingCount = tasks.filter((t) => t.status !== "completed").length;
+  const completedCount = tasks.filter((t) => t.status === "completed").length;
 
   const handleCreateSuccess = () => {
-    fetchTasks()
-  }
+    fetchTasks(false);
+  };
 
   const handleComplete = async (taskId) => {
-    try {
-      const { data } = await api.put(`/api/tasks/${taskId}/complete`)
-      addToast(`+${data.xpEarned} XP earned!`, 'success')
+    setTasks((prev) =>
+      prev.map((task) =>
+        task._id === taskId ? { ...task, status: "completed" } : task,
+      ),
+    );
 
-      playSound('xpEarned', soundEnabled)
+    try {
+      const { data } = await api.put(`/api/tasks/${taskId}/complete`);
+      addToast(`+${data.xpEarned} XP earned!`, "success");
+
+      playSound("xpEarned", soundEnabled);
 
       if (data.leveledUp) {
-        addToast(`🎉 Level Up! Now Level ${data.newLevel}`, 'info')
+        addToast(`🎉 Level Up! Now Level ${data.newLevel}`, "info");
       }
 
-      if (Array.isArray(data.newlyUnlockedBadges) && data.newlyUnlockedBadges.length) {
-        setTimeout(() => playSound('badgeUnlock', soundEnabled), 500)
+      if (
+        Array.isArray(data.newlyUnlockedBadges) &&
+        data.newlyUnlockedBadges.length
+      ) {
+        setTimeout(() => playSound("badgeUnlock", soundEnabled), 500);
         for (const b of data.newlyUnlockedBadges) {
-          addToast(`🏆 ${b.name} unlocked!`, 'badge')
+          addToast(`🏆 ${b.name} unlocked!`, "badge");
         }
       }
 
-      await fetchUser()
-      await fetchTasks()
+      await fetchUser();
+      await fetchTasks(false);
     } catch (error) {
-      addToast(error.response?.data?.message || 'Unable to complete task', 'error')
+      await fetchTasks(false);
+      addToast(
+        error.response?.data?.message || "Unable to complete task",
+        "error",
+      );
     }
-  }
+  };
 
   const handleDelete = async (taskId) => {
     try {
-      await api.delete(`/api/tasks/${taskId}`)
-      addToast('Task deleted', 'info')
-      setTaskToDelete(null)
-      await fetchTasks()
+      await api.delete(`/api/tasks/${taskId}`);
+      addToast("Task deleted", "info");
+      setTaskToDelete(null);
+      await fetchTasks();
     } catch (error) {
-      addToast(error.response?.data?.message || 'Unable to delete task', 'error')
+      addToast(
+        error.response?.data?.message || "Unable to delete task",
+        "error",
+      );
     }
-  }
+  };
 
-  const hasAny = tasks.length > 0
+  const hasAny = tasks.length > 0;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-espresso text-3xl font-bold">✅ My Tasks</h1>
-          <p className="mt-1 text-warmgray">Complete tasks to earn XP and unlock badges.</p>
+          <p className="mt-1 text-warmgray">
+            Complete tasks to earn XP and unlock badges.
+          </p>
         </div>
         <Button onClick={() => setIsModalOpen(true)}>+ Add Task</Button>
       </div>
 
       <div className="flex items-center gap-4 border-b border-sand">
         {[
-          { key: 'all', label: 'All' },
-          { key: 'pending', label: 'Pending' },
-          { key: 'completed', label: 'Completed' },
+          { key: "all", label: "All" },
+          { key: "pending", label: "Pending" },
+          { key: "completed", label: "Completed" },
         ].map((t) => {
-          const active = filter === t.key
+          const active = filter === t.key;
           return (
             <button
               key={t.key}
@@ -121,13 +150,13 @@ function Tasks() {
               onClick={() => setFilter(t.key)}
               className={`-mb-[1px] border-b-2 px-1 pb-3 text-sm font-semibold transition-colors ${
                 active
-                  ? 'border-primary/100 bg-primary/10 text-primary'
-                  : 'border-transparent text-warmgray hover:text-espresso'
+                  ? "border-primary/100 bg-primary/10 text-primary"
+                  : "border-transparent text-warmgray hover:text-espresso"
               }`}
             >
               {t.label}
             </button>
-          )
+          );
         })}
       </div>
 
@@ -140,11 +169,10 @@ function Tasks() {
           icon="✅"
           title="No tasks yet"
           description="Create your first task to start earning XP!"
-         
         />
       ) : (
         <div className="space-y-6">
-          {filter === 'all' ? (
+          {filter === "all" ? (
             <>
               <section>
                 <div className="flex items-center justify-between">
@@ -155,29 +183,45 @@ function Tasks() {
 
                 <div className="mt-3 space-y-3">
                   {tasks
-                    .filter((t) => t.status !== 'completed')
+                    .filter((t) => t.status !== "completed")
                     .map((task) => (
-                      <TaskCard key={task._id} task={task} onComplete={handleComplete} onDelete={setTaskToDelete} />
+                      <TaskCard
+                        key={task._id}
+                        task={task}
+                        onComplete={handleComplete}
+                        onDelete={setTaskToDelete}
+                      />
                     ))}
 
                   {pendingCount === 0 ? (
-                    <div className="rounded-2xl border border-sand bg-surface p-5 text-center text-warmgray shadow-warm">No pending tasks</div>
+                    <div className="rounded-2xl border border-sand bg-surface p-5 text-center text-warmgray shadow-warm">
+                      No pending tasks
+                    </div>
                   ) : null}
                 </div>
               </section>
 
               <section>
-                <div className="text-warmgray text-sm font-semibold uppercase tracking-wide">Completed ({completedCount})</div>
+                <div className="text-warmgray text-sm font-semibold uppercase tracking-wide">
+                  Completed ({completedCount})
+                </div>
 
                 <div className="mt-3 space-y-3">
                   {tasks
-                    .filter((t) => t.status === 'completed')
+                    .filter((t) => t.status === "completed")
                     .map((task) => (
-                      <TaskCard key={task._id} task={task} onComplete={handleComplete} onDelete={setTaskToDelete} />
+                      <TaskCard
+                        key={task._id}
+                        task={task}
+                        onComplete={handleComplete}
+                        onDelete={setTaskToDelete}
+                      />
                     ))}
 
                   {completedCount === 0 ? (
-                    <div className="rounded-2xl border border-sand bg-surface p-5 text-center text-warmgray shadow-warm">No completed tasks</div>
+                    <div className="rounded-2xl border border-sand bg-surface p-5 text-center text-warmgray shadow-warm">
+                      No completed tasks
+                    </div>
                   ) : null}
                 </div>
               </section>
@@ -185,16 +229,24 @@ function Tasks() {
           ) : (
             <section>
               <div className="text-warmgray text-sm font-semibold uppercase tracking-wide">
-                {filter === 'pending' ? 'Pending' : 'Completed'} ({visible.length})
+                {filter === "pending" ? "Pending" : "Completed"} (
+                {visible.length})
               </div>
 
               <div className="mt-3 space-y-3">
                 {visible.map((task) => (
-                  <TaskCard key={task._id} task={task} onComplete={handleComplete} onDelete={setTaskToDelete} />
+                  <TaskCard
+                    key={task._id}
+                    task={task}
+                    onComplete={handleComplete}
+                    onDelete={setTaskToDelete}
+                  />
                 ))}
 
                 {visible.length === 0 ? (
-                  <div className="rounded-2xl border border-sand bg-surface p-5 text-center text-warmgray shadow-warm">No {filter} tasks</div>
+                  <div className="rounded-2xl border border-sand bg-surface p-5 text-center text-warmgray shadow-warm">
+                    No {filter} tasks
+                  </div>
                 ) : null}
               </div>
             </section>
@@ -202,20 +254,22 @@ function Tasks() {
         </div>
       )}
 
-
-        <ConfirmDialog
-          isOpen={Boolean(taskToDelete)}
-          onClose={() => setTaskToDelete(null)}
-          title="Delete Task"
-          message="Are you sure you want to delete this task?"
-          confirmText="Delete"
-          confirmVariant="danger"
-          onConfirm={() => handleDelete(taskToDelete)}
-        />
-      <AddTaskModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSuccess={handleCreateSuccess} />
+      <ConfirmDialog
+        isOpen={Boolean(taskToDelete)}
+        onClose={() => setTaskToDelete(null)}
+        title="Delete Task"
+        message="Are you sure you want to delete this task?"
+        confirmText="Delete"
+        confirmVariant="danger"
+        onConfirm={() => handleDelete(taskToDelete)}
+      />
+      <AddTaskModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSuccess={handleCreateSuccess}
+      />
     </div>
-  )
+  );
 }
 
-export default Tasks
-
+export default Tasks;

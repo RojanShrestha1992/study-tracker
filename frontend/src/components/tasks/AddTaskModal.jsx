@@ -1,61 +1,72 @@
-import { useEffect, useMemo, useState } from 'react'
-import api from '../../utils/api.js'
-import useToastStore from '../../stores/toastStore.js'
-import Modal from '../ui/Modal.jsx'
-import Button from '../ui/Button.jsx'
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../../utils/api.js";
+import useToastStore from "../../stores/toastStore.js";
+import Modal from "../ui/Modal.jsx";
+import Button from "../ui/Button.jsx";
 
 function AddTaskModal({ isOpen, onClose, onSuccess }) {
-  const addToast = useToastStore((state) => state.addToast)
+  const addToast = useToastStore((state) => state.addToast);
+  const navigate = useNavigate();
 
-  const [subjects, setSubjects] = useState([])
-  const [loadingSubjects, setLoadingSubjects] = useState(false)
+  const [subjects, setSubjects] = useState([]);
+  const [loadingSubjects, setLoadingSubjects] = useState(false);
 
-  const [title, setTitle] = useState('')
-  const [subjectId, setSubjectId] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+  const [title, setTitle] = useState("");
+  const [subjectId, setSubjectId] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const canSubmit = useMemo(() => Boolean(title.trim() && subjectId), [title, subjectId])
+  const canSubmit = useMemo(
+    () => Boolean(title.trim() && subjectId),
+    [title, subjectId],
+  );
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
 
     const loadSubjects = async () => {
       try {
-        setLoadingSubjects(true)
-        const { data } = await api.get('/api/subjects')
-        setSubjects(data.subjects || [])
+        setLoadingSubjects(true);
+        const { data } = await api.get("/api/subjects");
+        setSubjects(data.subjects || []);
       } catch (error) {
-        addToast(error.response?.data?.message || 'Unable to load subjects', 'error')
+        addToast(
+          error.response?.data?.message || "Unable to load subjects",
+          "error",
+        );
       } finally {
-        setLoadingSubjects(false)
+        setLoadingSubjects(false);
       }
-    }
+    };
 
-    loadSubjects()
-  }, [isOpen, addToast])
+    loadSubjects();
+  }, [isOpen, addToast]);
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
-    if (!canSubmit || submitting) return
+    e.preventDefault();
+    if (!canSubmit || submitting) return;
 
     try {
-      setSubmitting(true)
-      await api.post('/api/tasks', { subjectId, title: title.trim() })
-      addToast('Task created!', 'success')
-      onSuccess?.()
-      onClose()
+      setSubmitting(true);
+      await api.post("/api/tasks", { subjectId, title: title.trim() });
+      addToast("Task created!", "success");
+      onSuccess?.();
+      onClose();
     } catch (error) {
-      addToast(error.response?.data?.message || 'Unable to create task', 'error')
+      addToast(
+        error.response?.data?.message || "Unable to create task",
+        "error",
+      );
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   const handleClose = () => {
-    setTitle('')
-    setSubjectId('')
-    onClose()
-  }
+    setTitle("");
+    setSubjectId("");
+    onClose();
+  };
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="Add Task">
@@ -64,13 +75,17 @@ function AddTaskModal({ isOpen, onClose, onSuccess }) {
       ) : subjects.length === 0 ? (
         <div className="text-center">
           <div className="text-3xl">📚</div>
-          <h3 className="mt-3 text-espresso font-semibold">You need to create a subject first</h3>
-          <p className="mt-2 text-sm text-warmgray">Add at least one subject so tasks can be assigned.</p>
+          <h3 className="mt-3 text-espresso font-semibold">
+            You need to create a subject first
+          </h3>
+          <p className="mt-2 text-sm text-warmgray">
+            Add at least one subject so tasks can be assigned.
+          </p>
           <div className="mt-5">
             <Button
               onClick={() => {
-                handleClose()
-                window.location.href = '/subjects'
+                handleClose();
+                navigate("/subjects");
               }}
             >
               Go to Subjects
@@ -111,15 +126,18 @@ function AddTaskModal({ isOpen, onClose, onSuccess }) {
             <Button variant="ghost" type="button" onClick={handleClose}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit" disabled={!canSubmit || submitting}>
+            <Button
+              variant="primary"
+              type="submit"
+              disabled={!canSubmit || submitting}
+            >
               Create Task
             </Button>
           </div>
         </form>
       )}
     </Modal>
-  )
+  );
 }
 
-export default AddTaskModal
-
+export default AddTaskModal;

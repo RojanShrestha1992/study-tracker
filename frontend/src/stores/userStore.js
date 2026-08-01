@@ -1,5 +1,5 @@
-import { create } from 'zustand'
-import api from '../utils/api.js'
+import { create } from "zustand";
+import api from "../utils/api.js";
 
 const useUserStore = create((set) => ({
   user: null,
@@ -7,15 +7,17 @@ const useUserStore = create((set) => ({
 
   fetchUser: async () => {
     try {
-      set({ loading: true })
-      const { data } = await api.get('/api/user/me')
-      set({ user: data.user, loading: false })
+      // Only show the full-page spinner on the very first load, not on
+      // background refreshes after actions like completing a task.
+      set((state) => ({ loading: !state.user }));
+      const { data } = await api.get("/api/user/me");
+      set({ user: data.user, loading: false });
     } catch {
-      set({ user: null, loading: false })
+      set({ user: null, loading: false });
     }
   },
 
   clearUser: () => set({ user: null, loading: false }),
-}))
+}));
 
-export default useUserStore
+export default useUserStore;

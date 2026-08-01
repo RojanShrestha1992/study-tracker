@@ -1,99 +1,110 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import api from '../utils/api.js'
-import useToastStore from '../stores/toastStore.js'
-import useUserStore from '../stores/userStore.js'
-import { getGreeting, getMotivationalMessage } from '../utils/greetings.js'
-import StatCard from '../components/dashboard/StatCard.jsx'
-import WeeklyChart from '../components/dashboard/WeeklyChart.jsx'
-import RecentBadgesPanel from '../components/dashboard/RecentBadgesPanel.jsx'
-import TodayTasksList from '../components/dashboard/TodayTasksList.jsx'
-import RecentSessionsList from '../components/dashboard/RecentSessionsList.jsx'
-import Button from '../components/ui/Button.jsx'
-import { SkeletonGroup } from '../components/ui/SkeletonLoader.jsx'
-import { getLevelInfo } from '../utils/leveling.js'
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../utils/api.js";
+import useToastStore from "../stores/toastStore.js";
+import useUserStore from "../stores/userStore.js";
+import { getGreeting, getMotivationalMessage } from "../utils/greetings.js";
+import StatCard from "../components/dashboard/StatCard.jsx";
+import WeeklyChart from "../components/dashboard/WeeklyChart.jsx";
+import RecentBadgesPanel from "../components/dashboard/RecentBadgesPanel.jsx";
+import TodayTasksList from "../components/dashboard/TodayTasksList.jsx";
+import RecentSessionsList from "../components/dashboard/RecentSessionsList.jsx";
+import Button from "../components/ui/Button.jsx";
+import { SkeletonGroup } from "../components/ui/SkeletonLoader.jsx";
+import { getLevelInfo } from "../utils/leveling.js";
 
 function Dashboard() {
-  const navigate = useNavigate()
-  const addToast = useToastStore((state) => state.addToast)
-  const fetchUser = useUserStore((state) => state.fetchUser)
+  const navigate = useNavigate();
+  const addToast = useToastStore((state) => state.addToast);
+  const fetchUser = useUserStore((state) => state.fetchUser);
 
-  const [dashboard, setDashboard] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [dashboard, setDashboard] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const greeting = useMemo(() => getGreeting(), [])
-  const user = useUserStore((state) => state.user)
+  const greeting = useMemo(() => getGreeting(), []);
+  const user = useUserStore((state) => state.user);
 
   useEffect(() => {
-    let active = true
+    let active = true;
 
     async function loadDashboard() {
       try {
-        setLoading(true)
-        const { data } = await api.get('/api/dashboard')
+        setLoading(true);
+        const { data } = await api.get("/api/dashboard");
 
         if (active) {
-          setDashboard(data?.data || null)
+          setDashboard(data?.data || null);
         }
       } catch (error) {
-        addToast(error.response?.data?.message || 'Unable to load dashboard', 'error')
+        addToast(
+          error.response?.data?.message || "Unable to load dashboard",
+          "error",
+        );
       } finally {
         if (active) {
-          setLoading(false)
+          setLoading(false);
         }
       }
     }
 
-    loadDashboard()
+    loadDashboard();
 
     return () => {
-      active = false
-    }
-  }, [addToast])
+      active = false;
+    };
+  }, [addToast]);
 
-  const todaySessionsCount = dashboard?.todaySessionsCount || 0
-  const todayStudyMinutes = dashboard?.todayStudyMinutes || 0
-  const dashboardUser = dashboard?.user || {}
-  const totalXP = Number(dashboardUser.totalXP ?? user?.totalXP ?? 0)
-  const levelInfo = dashboardUser.levelInfo || user?.levelInfo || getLevelInfo(totalXP)
+  const todaySessionsCount = dashboard?.todaySessionsCount || 0;
+  const todayStudyMinutes = dashboard?.todayStudyMinutes || 0;
+  const dashboardUser = dashboard?.user || {};
+  const totalXP = Number(dashboardUser.totalXP ?? user?.totalXP ?? 0);
+  // Derive the level bar from the exact XP shown on the card so the
+  // progress bar and the numbers always stay in sync.
+  const levelInfo = getLevelInfo(totalXP);
 
-  const weeklyStudyData = dashboard?.weeklyStudyData || []
-  const recentBadges = dashboard?.recentBadges || []
-  const todayTasks = dashboard?.todayTasks || []
-  const recentSessions = dashboard?.recentSessions || []
+  const weeklyStudyData = dashboard?.weeklyStudyData || [];
+  const recentBadges = dashboard?.recentBadges || [];
+  const todayTasks = dashboard?.todayTasks || [];
+  const recentSessions = dashboard?.recentSessions || [];
 
   const refreshDashboard = async () => {
     try {
-      const { data } = await api.get('/api/dashboard')
-      setDashboard(data?.data || null)
+      const { data } = await api.get("/api/dashboard");
+      setDashboard(data?.data || null);
     } catch (error) {
-      addToast(error.response?.data?.message || 'Unable to load dashboard', 'error')
+      addToast(
+        error.response?.data?.message || "Unable to load dashboard",
+        "error",
+      );
     }
-  }
+  };
 
   const handleQuickComplete = async (taskId) => {
-    const previousDashboard = dashboard
+    const previousDashboard = dashboard;
 
     setDashboard((prev) => {
-      if (!prev) return prev
+      if (!prev) return prev;
 
       return {
         ...prev,
         todayTasks: prev.todayTasks.map((task) =>
-          task._id === taskId ? { ...task, status: 'completed' } : task
+          task._id === taskId ? { ...task, status: "completed" } : task,
         ),
-      }
-    })
+      };
+    });
 
     try {
-      await api.put(`/api/tasks/${taskId}/complete`)
-      await fetchUser()
-      await refreshDashboard()
+      await api.put(`/api/tasks/${taskId}/complete`);
+      await fetchUser();
+      await refreshDashboard();
     } catch (error) {
-      setDashboard(previousDashboard)
-      addToast(error.response?.data?.message || 'Unable to complete task', 'error')
+      setDashboard(previousDashboard);
+      addToast(
+        error.response?.data?.message || "Unable to complete task",
+        "error",
+      );
     }
-  }
+  };
 
   return (
     <div className="space-y-6">
@@ -101,15 +112,18 @@ function Dashboard() {
         <div className="grid gap-6 md:grid-cols-[1.3fr_0.7fr] md:items-center">
           <div>
             <div className="text-espresso text-3xl font-bold">
-              {greeting.text}, {user?.name || 'Student'}! {greeting.emoji}
+              {greeting.text}, {user?.name || "Student"}! {greeting.emoji}
             </div>
             <div className="mt-2 text-warmgray text-base">
-              {getMotivationalMessage(user?.currentStreak || 0, todaySessionsCount)}
+              {getMotivationalMessage(
+                user?.currentStreak || 0,
+                todaySessionsCount,
+              )}
             </div>
           </div>
 
           <div className="flex items-center justify-start md:justify-end">
-            <Button size="lg" onClick={() => navigate('/timer')}>
+            <Button size="lg" onClick={() => navigate("/timer")}>
               ▶ Start Pomodoro
             </Button>
           </div>
@@ -150,7 +164,9 @@ function Dashboard() {
                 <div className="w-full h-2 bg-sand rounded-full mt-3">
                   <div
                     className="h-full bg-gradient-xp rounded-full"
-                    style={{ width: `${Math.min(100, Math.max(0, Number(levelInfo.progress || 0)))}%` }}
+                    style={{
+                      width: `${Math.min(100, Math.max(0, Number(levelInfo.progress || 0)))}%`,
+                    }}
                   />
                 </div>
                 <div className="mt-1 text-warmgray text-xs">
@@ -188,7 +204,6 @@ function Dashboard() {
             <div className="lg:col-span-2">
               <WeeklyChart data={weeklyStudyData} />
             </div>
-            
           </section>
 
           <section className="grid gap-4 lg:grid-cols-2">
@@ -196,7 +211,10 @@ function Dashboard() {
               <RecentBadgesPanel badges={recentBadges} />
             </div>
             <div>
-              <TodayTasksList tasks={todayTasks} onComplete={handleQuickComplete} />
+              <TodayTasksList
+                tasks={todayTasks}
+                onComplete={handleQuickComplete}
+              />
             </div>
             <div>
               <RecentSessionsList sessions={recentSessions} />
@@ -205,8 +223,7 @@ function Dashboard() {
         </>
       )}
     </div>
-  )
+  );
 }
 
-export default Dashboard
-
+export default Dashboard;

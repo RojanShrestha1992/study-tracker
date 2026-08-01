@@ -1,27 +1,29 @@
-import { useEffect } from 'react'
-import { Outlet } from 'react-router-dom'
-import Sidebar from './Sidebar.jsx'
-import ToastContainer from '../ui/ToastContainer.jsx'
-import useUserStore from '../../stores/userStore.js'
-import useSoundStore from '../../stores/soundStore.js'
+import { useEffect } from "react";
+import { Outlet } from "react-router-dom";
+import Sidebar from "./Sidebar.jsx";
+import ToastContainer from "../ui/ToastContainer.jsx";
+import useUserStore from "../../stores/userStore.js";
+import useSoundStore from "../../stores/soundStore.js";
 
 function DashboardLayout() {
-  const fetchUser = useUserStore((state) => state.fetchUser)
-  const loading = useUserStore((state) => state.loading)
+  const fetchUser = useUserStore((state) => state.fetchUser);
+  const loading = useUserStore((state) => state.loading);
 
   useEffect(() => {
-    fetchUser()
-  }, [fetchUser])
+    fetchUser();
+  }, [fetchUser]);
 
-  const user = useUserStore((s) => s.user)
+  const user = useUserStore((s) => s.user);
 
   useEffect(() => {
     if (user?.settings?.soundEnabled !== undefined) {
-      useSoundStore.getState().initFromUser(user)
+      useSoundStore.getState().initFromUser(user);
     }
-  }, [user])
+  }, [user]);
 
-  if (loading) {
+  // Only show the full-page spinner on the initial load, never during a
+  // background refresh after an action (e.g. completing a task).
+  if (loading && !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-cream text-espresso">
         <div className="text-center">
@@ -29,7 +31,7 @@ function DashboardLayout() {
           <p className="text-warmgray">Loading your workspace...</p>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -42,7 +44,7 @@ function DashboardLayout() {
       </div>
       <ToastContainer />
     </div>
-  )
+  );
 }
 
-export default DashboardLayout
+export default DashboardLayout;
