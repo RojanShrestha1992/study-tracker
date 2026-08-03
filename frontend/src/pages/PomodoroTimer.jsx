@@ -4,6 +4,7 @@ import Button from "../components/ui/Button.jsx";
 import CircularTimer from "../components/timer/CircularTimer.jsx";
 import XPPopup from "../components/timer/XPPopup.jsx";
 import QuestCard from "../components/timer/QuestCard.jsx";
+import ConfirmDialog from "../components/ui/ConfirmDialog.jsx";
 import useTimerStore from "../stores/timerStore.js";
 import useToastStore from "../stores/toastStore.js";
 import useUserStore from "../stores/userStore.js";
@@ -31,6 +32,7 @@ function PomodoroTimer() {
 
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [pendingSubjectId, setPendingSubjectId] = useState(null);
 
   const totalTime = useMemo(() => {
     if (mode === "shortBreak") return (user?.settings?.shortBreak || 5) * 60;
@@ -72,6 +74,19 @@ function PomodoroTimer() {
     }
 
     start();
+  };
+
+  const handleSubjectChange = (event) => {
+    // Subjects are locked while the timer is running — pause first.
+    if (isRunning) return;
+
+    setPendingSubjectId(event.target.value);
+  };
+
+  const handleConfirmSubjectChange = () => {
+    reset(user?.settings);
+    setSubject(pendingSubjectId);
+    setPendingSubjectId(null);
   };
 
   return (
@@ -153,8 +168,9 @@ function PomodoroTimer() {
 
               <select
                 value={selectedSubjectId || ""}
-                onChange={(e) => setSubject(e.target.value)}
-                className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-espresso"
+                onChange={handleSubjectChange}
+                disabled={isRunning}
+                className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-espresso disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <option value="">Select a subject</option>
 
@@ -164,6 +180,12 @@ function PomodoroTimer() {
                   </option>
                 ))}
               </select>
+
+              {isRunning && (
+                <p className="mt-2 text-xs text-warmgray">
+                  🔒 Pause the timer to change subjects.
+                </p>
+              )}
             </div>
 
             <QuestCard />
@@ -174,6 +196,17 @@ function PomodoroTimer() {
       {lastSessionResult && (
         <XPPopup data={lastSessionResult} onClose={clearSessionResult} />
       )}
+
+      <ConfirmDialog
+        isOpen={pendingSubjectId !== null}
+        onClose={() => setPendingSubjectId(null)}
+        title="Change Subject"
+        message="Changing the subject will reset your current timer. Do you want to continue?"
+        confirmText="Yes, change subject"
+        cancelText="Cancel"
+        confirmVariant="primary"
+        onConfirm={handleConfirmSubjectChange}
+      />
     </div>
   );
 }

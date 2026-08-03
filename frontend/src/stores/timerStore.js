@@ -126,10 +126,14 @@ const useTimerStore = create(
         stopTicking();
       },
       reset: (settings) => {
-        set((state) => ({
+        const dur = settings || DEFAULT_SETTINGS;
+
+        set({
           isRunning: false,
-          timeLeft: getDurationForMode(state.mode, settings),
-        }));
+          mode: "focus",
+          timeLeft: getDurationForMode("focus", dur),
+          sessionCount: 1,
+        });
         stopTicking();
       },
       skip: (settings) => {
