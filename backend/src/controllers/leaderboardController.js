@@ -42,9 +42,7 @@ export async function getLeaderboard(req, res, next) {
         .limit(limit)
         .lean(),
     ])
-
     let currentUser = null
-
     if (skip === 0 && req.user) {
       const currentUserData = req.user.toObject ? req.user.toObject() : req.user
       const aheadCount = await User.countDocuments({
@@ -61,12 +59,9 @@ export async function getLeaderboard(req, res, next) {
           },
         ],
       })
-
       currentUser = formatLeaderboardUser(currentUserData, aheadCount + 1)
     }
-
     const leaderboard = users.map((user, index) => formatLeaderboardUser(user, skip + index + 1))
-
     res.json({
       success: true,
       leaderboard,
@@ -77,16 +72,13 @@ export async function getLeaderboard(req, res, next) {
     next(error)
   }
 }
-
 export async function getMyRank(req, res, next) {
   try {
     const users = await User.find({})
       .select('name totalXP level createdAt')
       .sort({ totalXP: -1, level: -1, createdAt: 1 })
       .lean()
-
     const rank = users.findIndex((user) => String(user._id) === String(req.user._id)) + 1
-
     res.json({ rank: rank > 0 ? rank : null, totalUsers: users.length })
   } catch (error) {
     next(error)

@@ -8,6 +8,8 @@ import ConfirmDialog from "../components/ui/ConfirmDialog.jsx";
 import useTimerStore from "../stores/timerStore.js";
 import useToastStore from "../stores/toastStore.js";
 import useUserStore from "../stores/userStore.js";
+import useSoundStore from "../stores/soundStore.js";
+import { playSound } from "../utils/sounds.js";
 import api from "../utils/api.js";
 
 function PomodoroTimer() {
@@ -15,12 +17,15 @@ function PomodoroTimer() {
 
   const addToast = useToastStore((state) => state.addToast);
   const user = useUserStore((state) => state.user);
+  const fetchUser = useUserStore((state) => state.fetchUser);
 
   const mode = useTimerStore((state) => state.mode);
   const timeLeft = useTimerStore((state) => state.timeLeft);
   const isRunning = useTimerStore((state) => state.isRunning);
   const sessionCount = useTimerStore((state) => state.sessionCount);
   const selectedSubjectId = useTimerStore((state) => state.selectedSubjectId);
+  const selectedTaskId = useTimerStore((state) => state.selectedTaskId);
+  const soundEnabled = useSoundStore((state) => state.soundEnabled);
 
   const start = useTimerStore((state) => state.start);
   const pause = useTimerStore((state) => state.pause);
@@ -33,6 +38,7 @@ function PomodoroTimer() {
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pendingSubjectId, setPendingSubjectId] = useState(null);
+  const [showConfirmFinish, setShowConfirmFinish] = useState(false);
 
   const totalTime = useMemo(() => {
     if (mode === "shortBreak") return (user?.settings?.shortBreak || 5) * 60;
@@ -87,6 +93,63 @@ function PomodoroTimer() {
     reset(user?.settings);
     setSubject(pendingSubjectId);
     setPendingSubjectId(null);
+  };
+
+  const workDurationSeconds = (user?.settings?.workDuration || 25) * 60;
+  const elapsedSeconds =
+    mode === "focus" ? Math.max(0, workDurationSeconds - timeLeft) : 0;
+  const elapsedMinutes = Math.floor(elapsedSeconds / 60);
+
+  const handleFinishEarly = () => {
+    if (elapsedMinutes < 1) {
+      addToast("Study for at least 1 minute to earn XP", "error");
+      return;
+    }
+
+    setShowConfirmFinish(true);
+  };
+
+  const confirmFinishEarly = async () => {
+    if (elapsedMinutes < 1) {
+      addToast("Study for at least 1 minute to earn XP", "error");
+      setShowConfirmFinish(false);
+      return;
+    }
+
+    pause();
+
+    try {
+      playSound("timerComplete", soundEnabled);
+
+      const { data } = await api.post("/api/sessions", {
+        subjectId: selectedSubjectId,
+        taskId: selectedTaskId || null,
+        duration: elapsedMinutes,
+      });
+
+      useTimerStore.setState({ lastSessionResult: data });
+      addToast(`+${data.xpEarned} XP earned`, "badge");
+
+      if (data.newlyUnlockedBadges?.length > 0) {
+        data.newlyUnlockedBadges.forEach((badge) => {
+          addToast(`🏆 ${badge.name} unlocked!`, "badge");
+        });
+      }
+
+      await fetchUser();
+
+      const isLastFocusSession =
+        sessionCount >= (user?.settings?.sessionsBeforeLongBreak || 4);
+      const nextMode = isLastFocusSession ? "longBreak" : "shortBreak";
+      const nextSessionCount = isLastFocusSession ? 1 : sessionCount + 1;
+
+      useTimerStore.setState({ sessionCount: nextSessionCount });
+      useTimerStore.getState().switchMode(nextMode, user?.settings);
+    } catch (error) {
+      addToast("Failed to save session", "error");
+    } finally {
+      setShowConfirmFinish(false);
+    }
   };
 
   return (
@@ -152,10 +215,22 @@ function PomodoroTimer() {
                   </Button>
                 )}
 
+                {mode === "focus" && isRunning && elapsedMinutes >= 1 && (
+                  <Button variant="secondary" onClick={handleFinishEarly}>
+                    🏁 Finish Early
+                  </Button>
+                )}
+
                 <Button variant="ghost" onClick={() => reset(user?.settings)}>
                   Reset
                 </Button>
               </div>
+
+              {mode === "focus" && isRunning && elapsedMinutes >= 1 && (
+                <p className="mt-2 text-sm text-warmgray">
+                  Current XP earned so far: {elapsedMinutes * 10} XP
+                </p>
+              )}
             </div>
           </div>
 
@@ -206,6 +281,17 @@ function PomodoroTimer() {
         cancelText="Cancel"
         confirmVariant="primary"
         onConfirm={handleConfirmSubjectChange}
+      />
+
+      <ConfirmDialog
+        isOpen={showConfirmFinish}
+        onClose={() => setShowConfirmFinish(false)}
+        title="Finish Session Early?"
+        message={`You've studied for ${elapsedMinutes} minutes. You'll earn ${elapsedMinutes * 10} XP for this session. Continue?`}
+        confirmText="Yes, Finish"
+        cancelText="Keep Studying"
+        confirmVariant="primary"
+        onConfirm={confirmFinishEarly}
       />
     </div>
   );
