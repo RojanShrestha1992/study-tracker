@@ -4,6 +4,7 @@ import Button from "../components/ui/Button.jsx";
 import CircularTimer from "../components/timer/CircularTimer.jsx";
 import XPPopup from "../components/timer/XPPopup.jsx";
 import QuestCard from "../components/timer/QuestCard.jsx";
+import TimerTaskPanel from "../components/timer/TimerTaskPanel.jsx";
 import ConfirmDialog from "../components/ui/ConfirmDialog.jsx";
 import useTimerStore from "../stores/timerStore.js";
 import useToastStore from "../stores/toastStore.js";
@@ -11,6 +12,7 @@ import useUserStore from "../stores/userStore.js";
 import useSoundStore from "../stores/soundStore.js";
 import { playSound } from "../utils/sounds.js";
 import api from "../utils/api.js";
+import IconSymbol from "../components/ui/IconSymbol.jsx";
 
 function PomodoroTimer() {
   const navigate = useNavigate();
@@ -39,6 +41,9 @@ function PomodoroTimer() {
   const [loading, setLoading] = useState(true);
   const [pendingSubjectId, setPendingSubjectId] = useState(null);
   const [showConfirmFinish, setShowConfirmFinish] = useState(false);
+  const selectedSubject = subjects.find(
+    (subject) => subject._id === selectedSubjectId,
+  );
 
   const totalTime = useMemo(() => {
     if (mode === "shortBreak") return (user?.settings?.shortBreak || 5) * 60;
@@ -132,7 +137,7 @@ function PomodoroTimer() {
 
       if (data.newlyUnlockedBadges?.length > 0) {
         data.newlyUnlockedBadges.forEach((badge) => {
-          addToast(`🏆 ${badge.name} unlocked!`, "badge");
+          addToast(`${badge.name} unlocked!`, "badge");
         });
       }
 
@@ -145,7 +150,7 @@ function PomodoroTimer() {
 
       useTimerStore.setState({ sessionCount: nextSessionCount });
       useTimerStore.getState().switchMode(nextMode, user?.settings);
-    } catch (error) {
+    } catch {
       addToast("Failed to save session", "error");
     } finally {
       setShowConfirmFinish(false);
@@ -153,7 +158,7 @@ function PomodoroTimer() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex h-[calc(100vh-2rem)] flex-col gap-6 overflow-hidden md:h-[calc(100vh-4rem)]">
       <div className="rounded-2xl border border-sand bg-surface p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
@@ -187,10 +192,10 @@ function PomodoroTimer() {
           </Button>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:grid-rows-1">
           {/* Left */}
-          <div className="rounded-3xl border border-sand bg-surface p-6 shadow-warm">
-            <div className="relative flex items-center justify-center">
+          <div className="flex min-h-0 flex-col rounded-3xl border border-sand bg-surface p-6 shadow-warm lg:p-8">
+            <div className="relative flex flex-1 items-center justify-center">
               <CircularTimer
                 timeLeft={timeLeft}
                 totalTime={totalTime}
@@ -217,7 +222,10 @@ function PomodoroTimer() {
 
                 {mode === "focus" && isRunning && elapsedMinutes >= 1 && (
                   <Button variant="secondary" onClick={handleFinishEarly}>
-                    🏁 Finish Early
+                    <span className="inline-flex items-center gap-1">
+                      <IconSymbol symbol="🏁" size={16} />
+                      Finish Early
+                    </span>
                   </Button>
                 )}
 
@@ -235,35 +243,47 @@ function PomodoroTimer() {
           </div>
 
           {/* Right */}
-          <div className="space-y-4 rounded-3xl border border-sand bg-surface p-6 shadow-warm">
-            <div>
-              <label className="mb-2 block text-sm text-warmgray">
-                Subject
-              </label>
+          <div className="flex min-h-0 flex-col gap-4">
+            <div className="shrink-0 rounded-3xl border border-sand bg-surface p-4 shadow-warm">
+              <div>
+                <label className="mb-2 block text-sm text-warmgray">
+                  Subject
+                </label>
 
-              <select
-                value={selectedSubjectId || ""}
-                onChange={handleSubjectChange}
-                disabled={isRunning}
-                className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-espresso disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <option value="">Select a subject</option>
+                <select
+                  value={selectedSubjectId || ""}
+                  onChange={handleSubjectChange}
+                  disabled={isRunning}
+                  className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-espresso disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <option value="">Select a subject</option>
 
-                {subjects.map((subject) => (
-                  <option key={subject._id} value={subject._id}>
-                    {subject.name}
-                  </option>
-                ))}
-              </select>
+                  {subjects.map((subject) => (
+                    <option key={subject._id} value={subject._id}>
+                      {subject.name}
+                    </option>
+                  ))}
+                </select>
 
-              {isRunning && (
-                <p className="mt-2 text-xs text-warmgray">
-                  🔒 Pause the timer to change subjects.
-                </p>
-              )}
+                {isRunning && (
+                  <p className="mt-2 text-xs text-warmgray">
+                    <span className="inline-flex items-center gap-1">
+                      <IconSymbol symbol="🔒" size={14} />
+                      Pause the timer to change subjects.
+                    </span>
+                  </p>
+                )}
+              </div>
+
+              <QuestCard />
             </div>
 
-            <QuestCard />
+            {selectedSubjectId ? (
+              <TimerTaskPanel
+                subjectId={selectedSubjectId}
+                subjectName={selectedSubject?.name}
+              />
+            ) : null}
           </div>
         </div>
       )}

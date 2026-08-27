@@ -1,25 +1,31 @@
-import { getAvatar } from '../../utils/avatars.js'
+import { getAvatar } from "../../utils/avatars.js";
+
+import IconSymbol from "../ui/IconSymbol.jsx";
 
 function getRankIcon(rank) {
-  if (rank === 1) return '🥇'
-  if (rank === 2) return '🥈'
-  if (rank === 3) return '🥉'
+  if (rank === 1) return "🥇";
+  if (rank === 2) return "🥈";
+  if (rank === 3) return "🥉";
 
-  return `#${rank}`
+  return `#${rank}`;
 }
 
 function LeaderboardRow({ entry, isCurrentUser = false }) {
-  const rankIcon = getRankIcon(entry.rank)
+  const rankIcon = getRankIcon(entry.rank);
 
   return (
     <div
       className={`flex items-center gap-4 rounded-xl px-4 py-3 transition-colors hover:bg-primary/5 ${
-        isCurrentUser ? 'border-l-4 border-primary bg-primary/10' : ''
+        isCurrentUser ? "border-l-4 border-primary bg-primary/10" : ""
       }`}
     >
-      <div className="w-12 text-center text-warmgray font-semibold">{rankIcon}</div>
+      <div className="flex w-12 justify-center text-warmgray font-semibold">
+        <IconSymbol symbol={rankIcon} size={20} />
+      </div>
 
-      <div className="flex w-12 items-center justify-center text-3xl">{getAvatar(entry.avatar)}</div>
+      <div className="flex w-12 items-center justify-center text-3xl">
+        {getAvatar(entry.avatar)}
+      </div>
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
@@ -36,11 +42,13 @@ function LeaderboardRow({ entry, isCurrentUser = false }) {
       </div>
 
       <div className="text-right">
-        <p className="font-bold text-primary">{Number(entry.totalXP || 0).toLocaleString()}</p>
+        <p className="font-bold text-primary">
+          {Number(entry.totalXP || 0).toLocaleString()}
+        </p>
         <p className="text-xs text-warmgray">XP</p>
       </div>
     </div>
-  )
+  );
 }
 
-export default LeaderboardRow
+export default LeaderboardRow;

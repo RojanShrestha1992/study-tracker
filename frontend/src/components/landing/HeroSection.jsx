@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { Link } from "react-router-dom";
+import IconSymbol from "../ui/IconSymbol.jsx";
 
 function HeroSection() {
   return (
@@ -11,7 +12,10 @@ function HeroSection() {
         <div className="grid w-full gap-12 lg:grid-cols-2 lg:items-center">
           <div className="text-center lg:text-left">
             <div className="mb-6 inline-flex rounded-full border border-sand bg-surface px-4 py-1 text-sm text-primary">
-              🎮 Level Up Your Studies
+              <span className="inline-flex items-center gap-1">
+                <IconSymbol symbol="🎯" size={16} />
+                Level Up Your Studies
+              </span>
             </div>
             <h1 className="text-3xl font-bold tracking-tight text-espresso sm:text-4xl lg:text-5xl">
               Study Smarter,
@@ -20,8 +24,9 @@ function HeroSection() {
               </span>
             </h1>
             <p className="mx-auto mt-4 mb-8 max-w-lg text-lg text-warmgray lg:mx-0">
-              Transform your study sessions into an epic adventure. Earn XP, unlock achievements,
-              maintain streaks, and compete with friends, all while actually learning.
+              Transform your study sessions into an epic adventure. Earn XP,
+              unlock achievements, maintain streaks, and compete with friends,
+              all while actually learning.
             </p>
             <div className="flex flex-col items-center gap-4 sm:flex-row lg:justify-start">
               <Link
@@ -63,12 +68,18 @@ function HeroSection() {
 
               <div className="mt-6 grid grid-cols-3 gap-3">
                 {[
-                  { value: '🔥 15', label: 'Day Streak' },
-                  { value: '⚡ 2,450', label: 'Total XP' },
-                  { value: '📚 8', label: 'Subjects' },
+                  { value: "15", icon: "🔥", label: "Day Streak" },
+                  { value: "2,450", icon: "⚡", label: "Total XP" },
+                  { value: "8", icon: "📚", label: "Subjects" },
                 ].map((stat) => (
-                  <div key={stat.label} className="rounded-2xl border border-sand bg-cream p-3 text-center">
-                    <p className="text-lg font-bold text-espresso">{stat.value}</p>
+                  <div
+                    key={stat.label}
+                    className="rounded-2xl border border-sand bg-cream p-3 text-center"
+                  >
+                    <p className="flex items-center justify-center gap-1 text-lg font-bold text-espresso">
+                      <IconSymbol symbol={stat.icon} size={17} />
+                      {stat.value}
+                    </p>
                     <p className="text-xs text-warmgray">{stat.label}</p>
                   </div>
                 ))}
@@ -77,12 +88,12 @@ function HeroSection() {
               <div className="mt-6">
                 <p className="mb-2 text-sm text-warmgray">Recent Badges</p>
                 <div className="flex gap-3">
-                  {['🏆', '🎯', '🔥', '⭐'].map((badge) => (
+                  {["🏆", "🎯", "🔥", "⭐"].map((badge) => (
                     <div
                       key={badge}
                       className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-light text-lg"
                     >
-                      {badge}
+                      <IconSymbol symbol={badge} size={19} />
                     </div>
                   ))}
                 </div>
@@ -92,7 +103,7 @@ function HeroSection() {
         </div>
       </div>
     </section>
-  )
+  );
 }
 
-export default HeroSection
+export default HeroSection;

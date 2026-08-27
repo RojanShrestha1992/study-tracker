@@ -10,6 +10,7 @@ import AddTaskModal from "../components/tasks/AddTaskModal.jsx";
 import Button from "../components/ui/Button.jsx";
 import ConfirmDialog from "../components/ui/ConfirmDialog.jsx";
 import { SkeletonGroup } from "../components/ui/SkeletonLoader.jsx";
+import IconSymbol from "../components/ui/IconSymbol.jsx";
 
 function Tasks() {
   const addToast = useToastStore((state) => state.addToast);
@@ -52,7 +53,9 @@ function Tasks() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchTasks(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const visible = useMemo(() => {
@@ -84,7 +87,7 @@ function Tasks() {
       playSound("xpEarned", soundEnabled);
 
       if (data.leveledUp) {
-        addToast(`🎉 Level Up! Now Level ${data.newLevel}`, "info");
+        addToast(`Level Up! Now Level ${data.newLevel}`, "info");
       }
 
       if (
@@ -93,7 +96,7 @@ function Tasks() {
       ) {
         setTimeout(() => playSound("badgeUnlock", soundEnabled), 500);
         for (const b of data.newlyUnlockedBadges) {
-          addToast(`🏆 ${b.name} unlocked!`, "badge");
+          addToast(`${b.name} unlocked!`, "badge");
         }
       }
 
@@ -128,12 +131,19 @@ function Tasks() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-espresso text-3xl font-bold">✅ My Tasks</h1>
+          <h1 className="flex items-center gap-2 text-3xl font-bold text-espresso">
+            <IconSymbol symbol="✅" size={30} />
+            My Tasks
+          </h1>
           <p className="mt-1 text-warmgray">
             Complete tasks to earn XP and unlock badges.
           </p>
         </div>
-        <Button onClick={() => setIsModalOpen(true)}>+ Add Task</Button>
+        <div className="flex items-center gap-2">
+          <Button variant="primary" onClick={() => setIsModalOpen(true)}>
+            + Add Task
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-4 border-b border-sand">

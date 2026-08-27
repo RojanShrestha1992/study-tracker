@@ -1,5 +1,5 @@
-import { FiZap } from 'react-icons/fi'
-import { Link } from 'react-router-dom'
+import { Zap } from "lucide-react";
+import { Link } from "react-router-dom";
 
 function Footer() {
   return (
@@ -8,33 +8,48 @@ function Footer() {
         <div className="flex flex-col justify-between gap-8 md:flex-row-reverse md:items-start">
           <div className="max-w-xs">
             <Link to="/" className="flex items-center gap-2">
-              <FiZap className="text-xl text-primary" />
-              <span className="slackey-regular text-xl text-espresso">StudyMitra</span>
+              <Zap size={20} className="text-primary" />
+              <span className="slackey-regular text-xl text-espresso">
+                StudyMitra
+              </span>
             </Link>
-            <p className="mt-2 text-sm text-warmgray">Level up your learning journey.</p>
+            <p className="mt-2 text-sm text-warmgray">
+              Level up your learning journey.
+            </p>
           </div>
 
           <div className="flex flex-col gap-8 sm:flex-row sm:gap-16">
             <div>
               <h3 className="mb-3 font-semibold text-espresso">Product</h3>
               <div className="flex flex-col gap-2 text-sm">
-                <Link to="/#features" className="text-black transition-colors hover:text-gray-800">
+                <Link
+                  to="/#features"
+                  className="text-black transition-colors hover:text-gray-800"
+                >
                   Features
                 </Link>
-                <Link to="/#how-it-works" className="text-black transition-colors hover:text-gray-800">
+                <Link
+                  to="/#how-it-works"
+                  className="text-black transition-colors hover:text-gray-800"
+                >
                   How It Works
                 </Link>
-                
               </div>
             </div>
 
             <div>
               <h3 className="mb-3 font-semibold text-espresso">Account</h3>
               <div className="flex flex-col gap-2 text-sm">
-                <Link to="/login" className="text-warmgray transition-colors hover:text-primary">
+                <Link
+                  to="/login"
+                  className="text-warmgray transition-colors hover:text-primary"
+                >
                   Login
                 </Link>
-                <Link to="/register" className="text-warmgray transition-colors hover:text-primary">
+                <Link
+                  to="/register"
+                  className="text-warmgray transition-colors hover:text-primary"
+                >
                   Register
                 </Link>
               </div>
@@ -47,7 +62,7 @@ function Footer() {
         </div>
       </div>
     </footer>
-  )
+  );
 }
 
-export default Footer
+export default Footer;

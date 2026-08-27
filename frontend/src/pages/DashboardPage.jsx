@@ -1,28 +1,28 @@
-import { useMemo } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 
 function DashboardPage() {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
   const user = useMemo(() => {
-    const rawUser = localStorage.getItem('user')
+    const rawUser = localStorage.getItem("user");
 
     if (!rawUser) {
-      return null
+      return null;
     }
 
     try {
-      return JSON.parse(rawUser)
+      return JSON.parse(rawUser);
     } catch {
-      return null
+      return null;
     }
-  }, [])
+  }, []);
 
   function handleLogout() {
     // Clear saved auth data and return to login screen.
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
-    navigate('/login', { replace: true })
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    navigate("/login", { replace: true });
   }
 
   return (
@@ -31,27 +31,33 @@ function DashboardPage() {
         <section className="rounded-3xl border border-sand bg-surface p-6 shadow-warm">
           <p className="text-sm text-warmgray">Welcome back</p>
           <h1 className="mt-1 text-3xl font-bold text-espresso">
-            {user?.name ? `${user.name}'s Dashboard` : 'Study Dashboard'}
+            {user?.name ? `${user.name}'s Dashboard` : "Study Dashboard"}
           </h1>
           <p className="mt-2 text-sm text-warmgray">
-            This is your starter dashboard. Next, you can add streaks, quests, points, and study
-            sessions here.
+            This is your starter dashboard. Next, you can add streaks, quests,
+            points, and study sessions here.
           </p>
         </section>
 
         <section className="grid gap-4 md:grid-cols-3">
           <article className="rounded-2xl border border-sand bg-surface p-5 shadow-warm">
-            <p className="text-xs uppercase tracking-wide text-warmgray">Current streak</p>
+            <p className="text-xs uppercase tracking-wide text-warmgray">
+              Current streak
+            </p>
             <p className="mt-2 text-2xl font-bold text-espresso">0 days</p>
           </article>
 
           <article className="rounded-2xl border border-sand bg-surface p-5 shadow-warm">
-            <p className="text-xs uppercase tracking-wide text-warmgray">XP earned</p>
+            <p className="text-xs uppercase tracking-wide text-warmgray">
+              XP earned
+            </p>
             <p className="mt-2 text-2xl font-bold text-espresso">0 XP</p>
           </article>
 
           <article className="rounded-2xl border border-sand bg-surface p-5 shadow-warm">
-            <p className="text-xs uppercase tracking-wide text-warmgray">Tasks completed</p>
+            <p className="text-xs uppercase tracking-wide text-warmgray">
+              Tasks completed
+            </p>
             <p className="mt-2 text-2xl font-bold text-espresso">0 tasks</p>
           </article>
         </section>
@@ -64,12 +70,10 @@ function DashboardPage() {
           >
             Logout
           </button>
-
-         
         </section>
       </div>
     </main>
-  )
+  );
 }
 
-export default DashboardPage
+export default DashboardPage;

@@ -1,29 +1,31 @@
-import { useState } from 'react'
-import { FiMenu, FiX, FiZap } from 'react-icons/fi'
-import { Link } from 'react-router-dom'
+import { useState } from "react";
+import { Menu, X, Zap } from "lucide-react";
+import { Link } from "react-router-dom";
 
 function Navbar() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const navLinks = [
-    { label: 'Home', href: '#home' },
-    { label: 'Features', href: '#features' },
-    { label: 'How It Works', href: '#how-it-works' },
-  ]
+    { label: "Home", href: "#home" },
+    { label: "Features", href: "#features" },
+    { label: "How It Works", href: "#how-it-works" },
+  ];
 
   return (
     <header className="fixed left-0 top-0 z-50 w-full border-b border-sand bg-surface/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex items-center gap-2">
-          <FiZap className="text-xl text-primary" />
-          <span className="slackey-regular text-2xl text-espresso">StudyMitra</span>
+          <Zap size={20} className="text-primary" />
+          <span className="slackey-regular text-2xl text-espresso">
+            StudyMitra
+          </span>
         </Link>
 
         <nav className="hidden items-center gap-8 md:flex">
           {navLinks.map((link) => (
             <Link
               key={link.label}
-              to={{ pathname: '/', hash: link.href }}
+              to={{ pathname: "/", hash: link.href }}
               className="text-sm text-[#2a394e] transition-colors hover:text-black"
             >
               {link.label}
@@ -52,7 +54,7 @@ function Navbar() {
           onClick={() => setIsMenuOpen((current) => !current)}
           aria-label="Toggle navigation menu"
         >
-          {isMenuOpen ? <FiX className="text-xl" /> : <FiMenu className="text-xl" />}
+          {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
 
@@ -63,7 +65,7 @@ function Navbar() {
               {navLinks.map((link) => (
                 <Link
                   key={link.label}
-                  to={{ pathname: '/', hash: link.href }}
+                  to={{ pathname: "/", hash: link.href }}
                   onClick={() => setIsMenuOpen(false)}
                   className="text-sm text-warmgray transition-colors hover:text-primary"
                 >
@@ -91,7 +93,7 @@ function Navbar() {
         </div>
       ) : null}
     </header>
-  )
+  );
 }
 
-export default Navbar
+export default Navbar;

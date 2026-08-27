@@ -12,6 +12,7 @@ import RecentSessionsList from "../components/dashboard/RecentSessionsList.jsx";
 import Button from "../components/ui/Button.jsx";
 import { SkeletonGroup } from "../components/ui/SkeletonLoader.jsx";
 import { getLevelInfo } from "../utils/leveling.js";
+import IconSymbol from "../components/ui/IconSymbol.jsx";
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -112,7 +113,12 @@ function Dashboard() {
         <div className="grid gap-6 md:grid-cols-[1.3fr_0.7fr] md:items-center">
           <div>
             <div className="text-espresso text-3xl font-bold">
-              {greeting.text}, {user?.name || "Student"}! {greeting.emoji}
+              {greeting.text}, {user?.name || "Student"}!{" "}
+              <IconSymbol
+                symbol={greeting.emoji}
+                size={24}
+                className="inline"
+              />
             </div>
             <div className="mt-2 text-warmgray text-base">
               {getMotivationalMessage(

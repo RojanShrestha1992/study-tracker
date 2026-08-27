@@ -4,6 +4,7 @@ import api from "../../utils/api.js";
 import useToastStore from "../../stores/toastStore.js";
 import Modal from "../ui/Modal.jsx";
 import Button from "../ui/Button.jsx";
+import IconSymbol from "../ui/IconSymbol.jsx";
 
 function AddTaskModal({ isOpen, onClose, onSuccess }) {
   const addToast = useToastStore((state) => state.addToast);
@@ -74,7 +75,7 @@ function AddTaskModal({ isOpen, onClose, onSuccess }) {
         <div className="text-warmgray">Loading subjects...</div>
       ) : subjects.length === 0 ? (
         <div className="text-center">
-          <div className="text-3xl">📚</div>
+          <IconSymbol symbol="📚" size={32} className="mx-auto text-primary" />
           <h3 className="mt-3 text-espresso font-semibold">
             You need to create a subject first
           </h3>
@@ -116,7 +117,7 @@ function AddTaskModal({ isOpen, onClose, onSuccess }) {
               <option value="">Select a subject</option>
               {subjects.map((s) => (
                 <option key={s._id} value={s._id}>
-                  {s.icon} {s.name}
+                  {s.name}
                 </option>
               ))}
             </select>
