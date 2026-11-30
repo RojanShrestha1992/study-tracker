@@ -2,9 +2,9 @@ import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import useUserStore from "../../stores/userStore.js";
 import useSoundStore from "../../stores/soundStore.js";
-import { getAvatar } from "../../utils/avatars.js";
 import { Menu, Zap, Volume2, VolumeX } from "lucide-react";
 import IconSymbol from "../ui/IconSymbol.jsx";
+import Avatar from "../ui/Avatar.jsx";
 
 const links = [
   { to: "/dashboard", label: "Dashboard", icon: "📊" },
@@ -34,7 +34,6 @@ function Sidebar() {
 
   const levelTitle = user?.levelInfo?.title || "Student";
   const displayName = user?.name || "Student";
-  const avatarEmoji = getAvatar(user?.avatar);
 
   return (
     <>
@@ -79,8 +78,8 @@ function Sidebar() {
 
           <div className="mt-4 rounded-2xl border border-sand bg-surface/80 p-4 shadow-warm">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-badge font-semibold text-white">
-                <IconSymbol symbol={avatarEmoji} size={20} />
+              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-gradient-badge font-semibold text-white">
+                <Avatar avatar={user?.avatar} size={20} fill />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-espresso">

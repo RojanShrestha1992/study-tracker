@@ -27,7 +27,7 @@ function SubjectCard({ subject, onEdit, onDelete }) {
           variant="danger"
           size="sm"
           onClick={() => onDelete(subject._id)}
-          className="flex-1 justify-center"
+          className="flex-1 justify-center "
         >
           Delete
         </Button>

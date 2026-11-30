@@ -4,7 +4,7 @@ import useToastStore from "../stores/toastStore.js";
 import EmptyState from "../components/ui/EmptyState.jsx";
 import Button from "../components/ui/Button.jsx";
 import LeaderboardRow from "../components/leaderboard/LeaderboardRow.jsx";
-import { getAvatar } from "../utils/avatars.js";
+import Avatar from "../components/ui/Avatar.jsx";
 import { SkeletonGroup } from "../components/ui/SkeletonLoader.jsx";
 import IconSymbol from "../components/ui/IconSymbol.jsx";
 
@@ -157,10 +157,7 @@ function Leaderboard() {
                 </div>
 
                 <div className="flex flex-1 items-center gap-4 md:ml-6">
-                  <IconSymbol
-                    symbol={getAvatar(currentUser.avatar)}
-                    size={30}
-                  />
+                  <Avatar avatar={currentUser.avatar} size={30} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-lg font-semibold text-espresso">
                       {currentUser.username}
@@ -231,8 +228,8 @@ function Leaderboard() {
                       },
                     ].map(({ entry, order, height, gradient, medal }) => (
                       <div key={order} className="text-center">
-                        <IconSymbol
-                          symbol={getAvatar(entry.avatar)}
+                        <Avatar
+                          avatar={entry.avatar}
                           size={46}
                           className="mx-auto mb-2"
                         />

@@ -94,39 +94,47 @@ function TimerTaskPanel({ subjectId, subjectName }) {
   };
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-sand bg-surface p-5 shadow-warm">
-      <h2 className="text-lg font-bold text-espresso">
-        <IconSymbol symbol="📝" size={20} /> Tasks for{" "}
-        {subjectName || "this subject"}
-      </h2>
+    <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-sand bg-surface p-6 shadow-warm">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold text-espresso flex gap-2">
+          <IconSymbol symbol="📝" size={22} /> Tasks for{" "}
+          {subjectName || "this subject"}
+        </h2>
 
-      <div className="mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
+        {tasks.length > 0 && (
+          <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-warmgray">
+            {tasks.length} pending
+          </span>
+        )}
+      </div>
+
+      <div className="mt-5 min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
         {loading ? (
-          <div className="space-y-2" aria-label="Loading tasks">
+          <div className="space-y-2.5" aria-label="Loading tasks">
             {[1, 2, 3].map((item) => (
               <div
                 key={item}
-                className="h-10 animate-pulse rounded-xl bg-cream"
+                className="h-12 animate-pulse rounded-xl bg-cream"
               />
             ))}
           </div>
         ) : tasks.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-sand bg-cream p-4 text-center text-sm text-warmgray">
+          <p className="rounded-xl border border-dashed border-sand bg-cream p-6 text-center text-sm text-warmgray">
             No pending tasks for this subject.
           </p>
         ) : (
           tasks.map((task) => (
             <div
               key={task._id}
-              className="flex items-center gap-3 rounded-xl border border-sand/50 bg-cream p-2 transition-colors hover:bg-primary/5"
+              className="flex items-center gap-3 rounded-xl border border-sand/50 bg-cream p-3 transition-colors hover:bg-primary/5"
             >
               <button
                 type="button"
                 onClick={() => handleCompleteTask(task._id)}
-                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-sand hover:border-primary"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-sand hover:border-primary"
                 aria-label={`Complete ${task.title}`}
               />
-              <span className="min-w-0 flex-1 text-sm text-espresso">
+              <span className="min-w-0 flex-1 text-base text-espresso">
                 {task.title}
               </span>
             </div>
@@ -134,18 +142,18 @@ function TimerTaskPanel({ subjectId, subjectName }) {
         )}
       </div>
 
-      <form onSubmit={handleCreateTask} className="mt-4 flex gap-2">
+      <form onSubmit={handleCreateTask} className="mt-5 flex gap-2">
         <input
           value={newTaskTitle}
           onChange={(event) => setNewTaskTitle(event.target.value)}
           placeholder="+ Add quick task..."
           aria-label="New quick task"
-          className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm text-espresso focus:border-primary focus:outline-none"
+          className="w-full rounded-xl border border-sand bg-cream px-3 py-2.5 text-sm text-espresso focus:border-primary focus:outline-none"
           disabled={saving}
         />
         <button
           type="submit"
-          className="rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           disabled={saving || !newTaskTitle.trim()}
         >
           Add

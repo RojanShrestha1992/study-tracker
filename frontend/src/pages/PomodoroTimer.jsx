@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import Button from "../components/ui/Button.jsx";
 import CircularTimer from "../components/timer/CircularTimer.jsx";
 import XPPopup from "../components/timer/XPPopup.jsx";
-import QuestCard from "../components/timer/QuestCard.jsx";
 import TimerTaskPanel from "../components/timer/TimerTaskPanel.jsx";
 import ConfirmDialog from "../components/ui/ConfirmDialog.jsx";
 import useTimerStore from "../stores/timerStore.js";
@@ -11,6 +10,8 @@ import useToastStore from "../stores/toastStore.js";
 import useUserStore from "../stores/userStore.js";
 import useSoundStore from "../stores/soundStore.js";
 import { playSound } from "../utils/sounds.js";
+import { Timer } from "lucide-react";
+
 import api from "../utils/api.js";
 import IconSymbol from "../components/ui/IconSymbol.jsx";
 
@@ -162,8 +163,8 @@ function PomodoroTimer() {
       <div className="rounded-2xl border border-sand bg-surface p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-espresso">
-              ⏱️ Pomodoro Timer
+            <h1 className="text-3xl font-bold text-espresso flex">
+              <Timer className="text-3xl h-9 w-9" /> Pomodoro Timer
             </h1>
 
             <p className="mt-1 text-warmgray">
@@ -192,7 +193,7 @@ function PomodoroTimer() {
           </Button>
         </div>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:grid-rows-1">
+        <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-6 lg:grid-cols-[1fr_1fr] lg:grid-rows-1">
           {/* Left */}
           <div className="flex min-h-0 flex-col rounded-3xl border border-sand bg-surface p-6 shadow-warm lg:p-8">
             <div className="relative flex flex-1 items-center justify-center">
@@ -220,11 +221,11 @@ function PomodoroTimer() {
                   </Button>
                 )}
 
-                {mode === "focus" && isRunning && elapsedMinutes >= 1 && (
+                {mode === "focus" && isRunning && (
                   <Button variant="secondary" onClick={handleFinishEarly}>
                     <span className="inline-flex items-center gap-1">
                       <IconSymbol symbol="🏁" size={16} />
-                      Finish Early
+                      End Session Early
                     </span>
                   </Button>
                 )}
@@ -234,7 +235,7 @@ function PomodoroTimer() {
                 </Button>
               </div>
 
-              {mode === "focus" && isRunning && elapsedMinutes >= 1 && (
+              {mode === "focus" && isRunning && (
                 <p className="mt-2 text-sm text-warmgray">
                   Current XP earned so far: {elapsedMinutes * 10} XP
                 </p>
@@ -274,8 +275,6 @@ function PomodoroTimer() {
                   </p>
                 )}
               </div>
-
-              <QuestCard />
             </div>
 
             {selectedSubjectId ? (

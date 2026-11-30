@@ -12,7 +12,7 @@ const variants = {
 const baseStyles =
   "rounded-xl font-medium transition-all duration-150 active:scale-95 disabled:opacity-50 disabled:pointer-events-none";
 const cardStyles =
-  "bg-surface border border-sand rounded-2xl p-5 shadow-warm hover:shadow-warm-lg hover:-translate-y-0.5 transition-all duration-200";
+  " border border-sand rounded-2xl p-5 shadow-warm hover:shadow-warm-lg hover:-translate-y-0.5 transition-all duration-200";
 
 const sizes = {
   sm: "px-3 py-2 text-sm",

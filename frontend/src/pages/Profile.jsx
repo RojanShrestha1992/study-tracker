@@ -4,7 +4,6 @@ import api from "../utils/api.js";
 import useToastStore from "../stores/toastStore.js";
 import useUserStore from "../stores/userStore.js";
 import { formatDuration } from "../utils/formatDate.js";
-import { getAvatar } from "../utils/avatars.js";
 import StatCard from "../components/dashboard/StatCard.jsx";
 import EmptyState from "../components/ui/EmptyState.jsx";
 import SkeletonLoader, {
@@ -12,6 +11,7 @@ import SkeletonLoader, {
 } from "../components/ui/SkeletonLoader.jsx";
 import EditableUsername from "../components/profile/EditableUsername.jsx";
 import AvatarModal from "../components/profile/AvatarModal.jsx";
+import Avatar from "../components/ui/Avatar.jsx";
 import { getLevelInfo } from "../utils/leveling.js";
 import IconSymbol from "../components/ui/IconSymbol.jsx";
 
@@ -111,9 +111,9 @@ function Profile() {
             <button
               type="button"
               onClick={() => setAvatarOpen(true)}
-              className="group relative flex h-32 w-32 items-center justify-center rounded-full bg-gradient-badge text-6xl shadow-warm-lg"
+              className="group relative flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-gradient-badge text-6xl shadow-warm-lg"
             >
-              <span>{getAvatar(user?.avatar)}</span>
+              <Avatar avatar={user?.avatar} size={60} fill />
               <span className="absolute inset-0 flex items-center justify-center rounded-full bg-espresso/60 text-sm font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
                 <span className="inline-flex items-center gap-1">
                   <IconSymbol symbol="📷" size={16} />

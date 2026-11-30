@@ -70,10 +70,10 @@ function Subjects() {
             variant="secondary"
             onClick={() => setIsImportModalOpen(true)}
           >
-            <span className="inline-flex items-center gap-1">
+            {/* <span className="inline-flex items-center gap-1">
               <IconSymbol symbol="🧠" size={17} />
               Import Syllabus
-            </span>
+            </span> */}
           </Button>
 
           <Button

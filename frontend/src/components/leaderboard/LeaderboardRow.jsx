@@ -1,6 +1,5 @@
-import { getAvatar } from "../../utils/avatars.js";
-
 import IconSymbol from "../ui/IconSymbol.jsx";
+import Avatar from "../ui/Avatar.jsx";
 
 function getRankIcon(rank) {
   if (rank === 1) return "🥇";
@@ -24,7 +23,7 @@ function LeaderboardRow({ entry, isCurrentUser = false }) {
       </div>
 
       <div className="flex w-12 items-center justify-center text-3xl">
-        {getAvatar(entry.avatar)}
+        <Avatar avatar={entry.avatar} size={30} />
       </div>
 
       <div className="min-w-0 flex-1">
