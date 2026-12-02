@@ -1,10 +1,10 @@
 import { useEffect } from "react";
-import useSoundStore from "../../stores/soundStore.js";
+import useSettingsStore from "../../stores/settingsStore.js";
 import { playSound } from "../../utils/sounds.js";
 import IconSymbol from "../ui/IconSymbol.jsx";
 
 function XPPopup({ data, onClose }) {
-  const soundEnabled = useSoundStore((s) => s.soundEnabled);
+  const soundEnabled = useSettingsStore((s) => s.settings.soundEnabled);
 
   useEffect(() => {
     playSound("xpEarned", soundEnabled);

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import api from "../utils/api.js";
 import useToastStore from "../stores/toastStore.js";
 import useUserStore from "../stores/userStore.js";
-import useSoundStore from "../stores/soundStore.js";
+import useSettingsStore from "../stores/settingsStore.js";
 import { playSound } from "../utils/sounds.js";
 import EmptyState from "../components/ui/EmptyState.jsx";
 import TaskCard from "../components/tasks/TaskCard.jsx";
@@ -17,7 +17,7 @@ function Tasks() {
   const fetchUser = useUserStore((state) => state.fetchUser);
 
   const [tasks, setTasks] = useState([]);
-  const soundEnabled = useSoundStore((s) => s.soundEnabled);
+  const soundEnabled = useSettingsStore((s) => s.settings.soundEnabled);
   const [filter, setFilter] = useState("all");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);

@@ -17,7 +17,7 @@ import ContextSelectModal from './ContextSelectModal.jsx';
 import useTimerStore from '../../stores/timerStore.js';
 import useChapterStore from '../../stores/chapterStore.js';
 import useToastStore from '../../stores/toastStore.js';
-import useSoundStore from '../../stores/soundStore.js';
+import useSettingsStore from '../../stores/settingsStore.js';
 import useUserStore from '../../stores/userStore.js';
 import api from '../../utils/api.js';
 import { playSound } from '../../utils/sounds.js';
@@ -53,8 +53,9 @@ function EnhancedTimer() {
   const hasAppliedAutoSelect = useRef(false);
 
   const addToast = useToastStore((state) => state.addToast);
-  const soundEnabled = useSoundStore((state) => state.soundEnabled);
-  const toggleSound = useSoundStore((state) => state.toggleSound);
+  const settings = useSettingsStore((state) => state.settings);
+  const toggleSound = useSettingsStore((state) => state.toggleSound);
+  const soundEnabled = settings.soundEnabled;
   const user = useUserStore((state) => state.user);
   const fetchUser = useUserStore((state) => state.fetchUser);
 
@@ -153,7 +154,7 @@ function EnhancedTimer() {
       addToast('Finish or cancel the current session first', 'info');
       return;
     }
-    setMode(nextMode, user?.settings);
+    setMode(nextMode, settings);
   };
 
   const handleStart = () => {
@@ -210,7 +211,7 @@ function EnhancedTimer() {
     }
 
     closeSummaryModal();
-    setMode('pomodoro');
+    setMode('pomodoro', settings);
   };
 
   return (

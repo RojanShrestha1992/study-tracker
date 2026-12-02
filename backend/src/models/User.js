@@ -68,13 +68,50 @@ const userSchema = new mongoose.Schema(
         type: Number,
         default: 15,
       },
+      focusDuration: {
+        type: Number,
+        min: 1,
+        max: 180,
+      },
+      shortBreakDuration: {
+        type: Number,
+        min: 1,
+        max: 60,
+      },
+      longBreakDuration: {
+        type: Number,
+        min: 1,
+        max: 120,
+      },
       sessionsBeforeLongBreak: {
         type: Number,
         default: 4,
+        min: 2,
+        max: 12,
       },
       soundEnabled: {
         type: Boolean,
         default: true,
+      },
+      soundVolume: {
+        type: Number,
+        min: 0,
+        max: 1,
+      },
+      soundTheme: {
+        type: String,
+        enum: ["zen-bell", "digital-chime", "soft-wood"],
+      },
+      autoStartBreaks: {
+        type: Boolean,
+      },
+      autoStartFocus: {
+        type: Boolean,
+      },
+      dailyGoalHours: {
+        type: Number,
+        min: 0.5,
+        max: 24,
       },
     },
     createdAt: {

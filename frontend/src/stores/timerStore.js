@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import api from '../utils/api.js';
 import { playSound } from '../utils/sounds.js';
 import useUserStore from './userStore.js';
-import useSoundStore from './soundStore.js';
+import useSettingsStore from './settingsStore.js';
 import useToastStore from './toastStore.js';
 
 const DEFAULT_DURATIONS = {
@@ -31,9 +31,22 @@ function normalizeMode(mode) {
 function durationForMode(mode, settings) {
   if (!settings) return DEFAULT_DURATIONS[mode];
 
-  if (mode === 'shortBreak') return Number(settings.shortBreak) || DEFAULT_DURATIONS.shortBreak;
-  if (mode === 'longBreak') return Number(settings.longBreak) || DEFAULT_DURATIONS.longBreak;
-  return Number(settings.workDuration) || DEFAULT_DURATIONS.pomodoro;
+  if (mode === 'shortBreak') {
+    return (
+      Number(settings.shortBreakDuration ?? settings.shortBreak) ||
+      DEFAULT_DURATIONS.shortBreak
+    );
+  }
+  if (mode === 'longBreak') {
+    return (
+      Number(settings.longBreakDuration ?? settings.longBreak) ||
+      DEFAULT_DURATIONS.longBreak
+    );
+  }
+  return (
+    Number(settings.focusDuration ?? settings.workDuration) ||
+    DEFAULT_DURATIONS.pomodoro
+  );
 }
 
 function buildIdlePatch(mode, minutes) {
@@ -342,7 +355,7 @@ const useTimerStore = create(
 
             playSound(
               state.mode === 'pomodoro' ? 'timerComplete' : 'breakComplete',
-              useSoundStore.getState().soundEnabled,
+              useSettingsStore.getState().settings.soundEnabled,
             );
             useToastStore
               .getState()

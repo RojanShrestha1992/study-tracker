@@ -8,6 +8,110 @@ import UserBadge from "../models/UserBadge.js";
 import Badge from "../models/Badge.js";
 import { calculateLevel } from "../utils/xpUtils.js";
 
+const SOUND_THEMES = new Set(["zen-bell", "digital-chime", "soft-wood"]);
+
+const SETTINGS_DEFAULTS = {
+  focusDuration: 25,
+  shortBreakDuration: 5,
+  longBreakDuration: 15,
+  sessionsBeforeLongBreak: 4,
+  soundEnabled: true,
+  soundVolume: 0.8,
+  soundTheme: "zen-bell",
+  autoStartBreaks: false,
+  autoStartFocus: false,
+  dailyGoalHours: 4,
+};
+
+const SETTINGS_LIMITS = {
+  focusDuration: [1, 180],
+  shortBreakDuration: [1, 60],
+  longBreakDuration: [1, 120],
+  sessionsBeforeLongBreak: [2, 12],
+  soundVolume: [0, 1],
+  dailyGoalHours: [0.5, 24],
+};
+
+const LEGACY_SETTINGS_KEYS = {
+  focusDuration: "workDuration",
+  shortBreakDuration: "shortBreak",
+  longBreakDuration: "longBreak",
+};
+
+function clampNumber(value, fallback, [min, max]) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  return Math.min(max, Math.max(min, number));
+}
+
+function toBoolean(value, fallback = false) {
+  if (value === undefined) return fallback;
+  if (typeof value === "string") return value === "true";
+  return Boolean(value);
+}
+
+function normalizeSettings(rawSettings = {}) {
+  return {
+    focusDuration: Math.round(
+      clampNumber(
+        rawSettings.focusDuration ?? rawSettings.workDuration,
+        SETTINGS_DEFAULTS.focusDuration,
+        SETTINGS_LIMITS.focusDuration,
+      ),
+    ),
+    shortBreakDuration: Math.round(
+      clampNumber(
+        rawSettings.shortBreakDuration ?? rawSettings.shortBreak,
+        SETTINGS_DEFAULTS.shortBreakDuration,
+        SETTINGS_LIMITS.shortBreakDuration,
+      ),
+    ),
+    longBreakDuration: Math.round(
+      clampNumber(
+        rawSettings.longBreakDuration ?? rawSettings.longBreak,
+        SETTINGS_DEFAULTS.longBreakDuration,
+        SETTINGS_LIMITS.longBreakDuration,
+      ),
+    ),
+    sessionsBeforeLongBreak: Math.round(
+      clampNumber(
+        rawSettings.sessionsBeforeLongBreak,
+        SETTINGS_DEFAULTS.sessionsBeforeLongBreak,
+        SETTINGS_LIMITS.sessionsBeforeLongBreak,
+      ),
+    ),
+    soundEnabled: toBoolean(
+      rawSettings.soundEnabled,
+      SETTINGS_DEFAULTS.soundEnabled,
+    ),
+    soundVolume: Number(
+      clampNumber(
+        rawSettings.soundVolume,
+        SETTINGS_DEFAULTS.soundVolume,
+        SETTINGS_LIMITS.soundVolume,
+      ).toFixed(2),
+    ),
+    soundTheme: SOUND_THEMES.has(rawSettings.soundTheme)
+      ? rawSettings.soundTheme
+      : SETTINGS_DEFAULTS.soundTheme,
+    autoStartBreaks: toBoolean(
+      rawSettings.autoStartBreaks,
+      SETTINGS_DEFAULTS.autoStartBreaks,
+    ),
+    autoStartFocus: toBoolean(
+      rawSettings.autoStartFocus,
+      SETTINGS_DEFAULTS.autoStartFocus,
+    ),
+    dailyGoalHours: Number(
+      clampNumber(
+        rawSettings.dailyGoalHours,
+        SETTINGS_DEFAULTS.dailyGoalHours,
+        SETTINGS_LIMITS.dailyGoalHours,
+      ).toFixed(1),
+    ),
+  };
+}
+
 function buildLevelPayload(user) {
   const plainUser =
     user && typeof user.toObject === "function" ? user.toObject() : user;
@@ -85,31 +189,58 @@ export async function updateUsername(req, res, next) {
   }
 }
 
+export async function getUserSettings(req, res, next) {
+  try {
+    const user = await User.findById(req.user._id).select("settings");
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.json(normalizeSettings(user.settings));
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function updateSettings(req, res, next) {
   try {
-    const {
-      workDuration,
-      shortBreak,
-      longBreak,
-      sessionsBeforeLongBreak,
-      soundEnabled,
-    } = req.body;
+    const body =
+      req.body?.settings && typeof req.body.settings === "object"
+        ? req.body.settings
+        : req.body || {};
+    const normalizedInput = { ...body };
+
+    Object.entries(LEGACY_SETTINGS_KEYS).forEach(([key, legacyKey]) => {
+      if (normalizedInput[key] === undefined && body[legacyKey] !== undefined) {
+        normalizedInput[key] = body[legacyKey];
+      }
+    });
+
     const user = await User.findById(req.user._id);
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    if (workDuration !== undefined) user.settings.workDuration = workDuration;
-    if (shortBreak !== undefined) user.settings.shortBreak = shortBreak;
-    if (longBreak !== undefined) user.settings.longBreak = longBreak;
-    if (sessionsBeforeLongBreak !== undefined)
-      user.settings.sessionsBeforeLongBreak = sessionsBeforeLongBreak;
-    if (soundEnabled !== undefined) user.settings.soundEnabled = soundEnabled;
+    const merged = { ...user.toObject().settings, ...normalizedInput };
+    const normalized = normalizeSettings(merged);
+
+    Object.keys(SETTINGS_DEFAULTS).forEach((key) => {
+      if (normalizedInput[key] !== undefined) {
+        user.settings[key] = normalized[key];
+      }
+    });
+
+    Object.entries(LEGACY_SETTINGS_KEYS).forEach(([key, legacyKey]) => {
+      if (normalizedInput[key] !== undefined) {
+        user.settings[legacyKey] = normalized[key];
+      }
+    });
 
     await user.save();
 
-    res.json({ message: "Settings updated", settings: user.settings });
+    res.json(normalizeSettings(user.settings));
   } catch (error) {
     next(error);
   }

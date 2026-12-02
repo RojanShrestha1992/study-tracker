@@ -16,7 +16,7 @@ import {
   Zap,
 } from "lucide-react";
 import useUserStore from "../../stores/userStore.js";
-import useSoundStore from "../../stores/soundStore.js";
+import useSettingsStore from "../../stores/settingsStore.js";
 import Avatar from "../ui/Avatar.jsx";
 import HelpMenu from "../common/HelpMenu.jsx";
 
@@ -57,8 +57,8 @@ function Sidebar() {
   const navigate = useNavigate();
   const user = useUserStore((state) => state.user);
   const clearUser = useUserStore((state) => state.clearUser);
-  const soundEnabled = useSoundStore((s) => s.soundEnabled);
-  const toggleSound = useSoundStore((s) => s.toggleSound);
+  const soundEnabled = useSettingsStore((s) => s.settings.soundEnabled);
+  const toggleSound = useSettingsStore((s) => s.toggleSound);
 
   const handleLogout = () => {
     localStorage.removeItem("token");

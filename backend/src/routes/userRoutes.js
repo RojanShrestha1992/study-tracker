@@ -3,6 +3,7 @@ import {
   getMe,
   updateUsername,
   deleteAccount,
+  getUserSettings,
   updateSettings,
   updateAvatar,
   getStats,
@@ -17,7 +18,9 @@ const router = Router();
 router.get("/me", requireAuth, getMe);
 router.put("/me", requireAuth, updateUsername);
 router.delete("/me", requireAuth, deleteAccount);
+router.get("/me/settings", requireAuth, getUserSettings);
 router.put("/me/settings", requireAuth, updateSettings);
+router.patch("/me/settings", requireAuth, updateSettings);
 router.put("/me/avatar", requireAuth, updateAvatar);
 router.get("/me/avatar-upload-auth", requireAuth, getAvatarUploadAuth);
 router.get("/me/stats", requireAuth, getStats);

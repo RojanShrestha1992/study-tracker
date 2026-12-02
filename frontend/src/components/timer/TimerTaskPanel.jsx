@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import api from "../../utils/api.js";
 import useToastStore from "../../stores/toastStore.js";
 import useUserStore from "../../stores/userStore.js";
-import useSoundStore from "../../stores/soundStore.js";
+import useSettingsStore from "../../stores/settingsStore.js";
 import { playSound } from "../../utils/sounds.js";
 import IconSymbol from "../ui/IconSymbol.jsx";
 
@@ -12,7 +12,7 @@ function TimerTaskPanel({ subjectId, subjectName }) {
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [saving, setSaving] = useState(false);
   const addToast = useToastStore((state) => state.addToast);
-  const soundEnabled = useSoundStore((state) => state.soundEnabled);
+  const soundEnabled = useSettingsStore((state) => state.settings.soundEnabled);
 
   const fetchTasks = async () => {
     if (!subjectId) {

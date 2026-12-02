@@ -3,7 +3,7 @@ import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar.jsx";
 import ToastContainer from "../ui/ToastContainer.jsx";
 import useUserStore from "../../stores/userStore.js";
-import useSoundStore from "../../stores/soundStore.js";
+import useSettingsStore from "../../stores/settingsStore.js";
 import useTimerTicker from "../../hooks/useTimerTicker.js";
 import useOnboardingStore from "../../stores/onboardingStore.js";
 import WelcomeModal from "../onboarding/WelcomeModal.jsx";
@@ -20,13 +20,13 @@ function DashboardLayout() {
   }, [fetchUser]);
 
   const user = useUserStore((s) => s.user);
+  const userId = useUserStore((s) => s.user?._id);
+  const fetchSettings = useSettingsStore((state) => state.fetchSettings);
   const initOnboarding = useOnboardingStore((state) => state.initOnboarding);
 
   useEffect(() => {
-    if (user?.settings?.soundEnabled !== undefined) {
-      useSoundStore.getState().initFromUser(user);
-    }
-  }, [user]);
+    if (userId) fetchSettings();
+  }, [fetchSettings, userId]);
 
   useEffect(() => {
     initOnboarding(user);
