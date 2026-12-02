@@ -261,11 +261,19 @@ const useTimerStore = create(
         },
 
         setContext: (context = {}) => {
-          set({
-            selectedSubject: context.subject ?? get().selectedSubject,
-            selectedChapter: context.chapter ?? get().selectedChapter,
-            selectedTask: context.task ?? get().selectedTask,
-          });
+          const next = {};
+
+          if (Object.prototype.hasOwnProperty.call(context, 'subject')) {
+            next.selectedSubject = context.subject;
+          }
+          if (Object.prototype.hasOwnProperty.call(context, 'chapter')) {
+            next.selectedChapter = context.chapter;
+          }
+          if (Object.prototype.hasOwnProperty.call(context, 'task')) {
+            next.selectedTask = context.task;
+          }
+
+          set(next);
         },
 
         resetTimer: () => {
