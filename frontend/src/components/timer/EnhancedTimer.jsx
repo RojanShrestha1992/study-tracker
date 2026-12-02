@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   BookOpen,
@@ -49,6 +49,8 @@ function EnhancedTimer() {
   const [isContextModalOpen, setIsContextModalOpen] = useState(false);
   const location = useLocation();
   const boundGroupId = location.state?.boundGroupId || null;
+  const autoSelect = location.state?.autoSelect || null;
+  const hasAppliedAutoSelect = useRef(false);
 
   const addToast = useToastStore((state) => state.addToast);
   const soundEnabled = useSoundStore((state) => state.soundEnabled);
@@ -86,6 +88,23 @@ function EnhancedTimer() {
   const isIdle = !isActive && !isPaused;
 
   const selectedSubjectId = selectedSubject?._id || null;
+
+  useEffect(() => {
+    if (!autoSelect?.subject?._id || hasAppliedAutoSelect.current) return;
+
+    hasAppliedAutoSelect.current = true;
+
+    if (isActive || isPaused) {
+      addToast('Finish or cancel the current session first', 'info');
+      return;
+    }
+
+    setContext({
+      subject: autoSelect.subject,
+      chapter: autoSelect.chapter || null,
+      task: null,
+    });
+  }, [addToast, autoSelect, isActive, isPaused, setContext]);
 
   useEffect(() => {
     let cancelled = false;

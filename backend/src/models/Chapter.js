@@ -1,5 +1,4 @@
 import mongoose from 'mongoose'
-import Unit from './Unit.js'
 
 const CHAPTER_STATUSES = ['not_started', 'in_progress', 'completed']
 
@@ -16,12 +15,6 @@ const chapterSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Subject',
       required: [true, 'subjectId is required'],
-      index: true,
-    },
-    unitId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Unit',
-      required: [true, 'unitId is required'],
       index: true,
     },
     userId: {
@@ -79,39 +72,13 @@ const chapterSchema = new mongoose.Schema(
   { timestamps: true },
 )
 
-chapterSchema.pre('validate', async function (next) {
-  try {
-    this.status = normalizeStatus(this.status)
-
-    if (!this.unitId && this.subjectId && this.userId) {
-      let unit = await Unit.findOne({
-        userId: this.userId,
-        subjectId: this.subjectId,
-        unitNumber: 1,
-      })
-
-      if (!unit) {
-        unit = await Unit.create({
-          userId: this.userId,
-          subjectId: this.subjectId,
-          unitNumber: 1,
-          title: 'General',
-          description: '',
-          order: 1,
-        })
-      }
-
-      this.unitId = unit._id
-    }
-
-    next()
-  } catch (error) {
-    next(error)
-  }
+chapterSchema.pre('validate', function normalizeChapterStatus(next) {
+  this.status = normalizeStatus(this.status)
+  next()
 })
 
 chapterSchema.index({ userId: 1, subjectId: 1 })
-chapterSchema.index({ unitId: 1, chapterNumber: 1 }, { unique: true })
+chapterSchema.index({ userId: 1, subjectId: 1, chapterNumber: 1 })
 
 const Chapter = mongoose.model('Chapter', chapterSchema)
 

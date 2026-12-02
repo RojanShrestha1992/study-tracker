@@ -6,44 +6,31 @@ const subjectSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: [true, 'userId is required'],
+      index: true,
     },
     name: {
       type: String,
       required: [true, 'Subject name is required'],
       trim: true,
-    },
-    code: {
-      type: String,
-      trim: true,
-      default: '',
-    },
-    examDate: {
-      type: Date,
-      default: null,
-    },
-    totalEstimatedHours: {
-      type: Number,
-      default: 0,
-      min: [0, 'Total estimated hours cannot be negative'],
+      maxlength: [100, 'Subject name cannot exceed 100 characters'],
     },
     color: {
       type: String,
-      required: [true, 'Subject color is required'],
+      default: '#D97706',
       trim: true,
     },
     icon: {
       type: String,
-      required: [true, 'Subject icon is required'],
+      default: 'BookOpen',
       trim: true,
     },
-    createdAt: {
-      type: Date,
-      default: Date.now,
+    totalFocusMinutes: {
+      type: Number,
+      default: 0,
+      min: [0, 'Total focus minutes cannot be negative'],
     },
   },
-  {
-    timestamps: false,
-  }
+  { timestamps: true },
 )
 
 const Subject = mongoose.model('Subject', subjectSchema)

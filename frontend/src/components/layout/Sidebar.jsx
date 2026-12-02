@@ -33,7 +33,7 @@ const links = [
     to: "/subjects",
     label: "Subjects",
     icon: BookOpen,
-    tour: "syllabus-nav",
+    tour: "subjects-nav",
   },
   {
     to: "/groups",

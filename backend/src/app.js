@@ -16,7 +16,6 @@ import dashboardRoutes from "./routes/dashboardRoutes.js";
 import groupRoutes from "./routes/groupRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 import { getIo } from "./config/socket.js";
-import syllabusRoutes from "./routes/syllabusRoutes.js"; // Import the syllabus routes
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -85,8 +84,6 @@ app.use("/api/leaderboard", leaderboardRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/groups", groupRoutes);
 
-// Register API
-app.use("/api/syllabus", syllabusRoutes);
 // If no route matched, create a 404 error.
 app.use(notFound);
 

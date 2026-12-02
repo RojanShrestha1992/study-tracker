@@ -8,7 +8,6 @@ import Leaderboard from './pages/Leaderboard.jsx'
 import Subjects from './pages/Subjects.jsx'
 import StudyGroups from './pages/StudyGroups.jsx'
 import Chapters from './pages/Chapters.jsx'
-import SyllabusPage from './pages/SyllabusPage.jsx'
 import PomodoroTimer from './pages/PomodoroTimer.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Tasks from './pages/Tasks.jsx'
@@ -49,7 +48,6 @@ function App() {
           <Route path="subjects" element={<Subjects />} />
           <Route path="groups" element={<StudyGroups />} />
           <Route path="subjects/:subjectId/chapters" element={<Chapters />} />
-          <Route path="subjects/:subjectId/syllabus" element={<SyllabusPage />} />
           <Route path="achievements" element={<Achievements />} />
           <Route path="leaderboard" element={<Leaderboard />} />
           <Route path="profile" element={<Profile />} />

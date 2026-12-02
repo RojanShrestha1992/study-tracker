@@ -1,29 +1,45 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import api from "../utils/api.js";
 import useToastStore from "../stores/toastStore.js";
 import useUserStore from "../stores/userStore.js";
 import { getGreeting, getMotivationalMessage } from "../utils/greetings.js";
-import StatCard from "../components/dashboard/StatCard.jsx";
-import WeeklyChart from "../components/dashboard/WeeklyChart.jsx";
-import RecentBadgesPanel from "../components/dashboard/RecentBadgesPanel.jsx";
-import TodayTasksList from "../components/dashboard/TodayTasksList.jsx";
-import RecentSessionsList from "../components/dashboard/RecentSessionsList.jsx";
-import Button from "../components/ui/Button.jsx";
-import { SkeletonGroup } from "../components/ui/SkeletonLoader.jsx";
 import { getLevelInfo } from "../utils/leveling.js";
-import IconSymbol from "../components/ui/IconSymbol.jsx";
+import DashboardHeader from "../components/dashboard/DashboardHeader.jsx";
+import StudyHeatmap from "../components/dashboard/StudyHeatmap.jsx";
+import TodayTasksWidget from "../components/dashboard/TodayTasksWidget.jsx";
+import LevelProgressCard from "../components/dashboard/LevelProgressCard.jsx";
+import CompactBadgesWidget from "../components/dashboard/CompactBadgesWidget.jsx";
+import RecentSessionsWidget from "../components/dashboard/RecentSessionsWidget.jsx";
+
+function DashboardSkeleton() {
+  return (
+    <div className="mx-auto max-w-7xl space-y-4">
+      <div className="h-24 animate-pulse rounded-2xl border border-[#E7DCCF] bg-[#FFFCF7]" />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-7">
+          <div className="h-64 animate-pulse rounded-2xl border border-[#E7DCCF] bg-[#FFFCF7]" />
+          <div className="h-48 animate-pulse rounded-2xl border border-[#E7DCCF] bg-[#FFFCF7]" />
+        </div>
+        <div className="space-y-4 lg:col-span-5">
+          <div className="h-40 animate-pulse rounded-2xl border border-[#E7DCCF] bg-[#FFFCF7]" />
+          <div className="h-28 animate-pulse rounded-2xl border border-[#E7DCCF] bg-[#FFFCF7]" />
+          <div className="h-48 animate-pulse rounded-2xl border border-[#E7DCCF] bg-[#FFFCF7]" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function Dashboard() {
-  const navigate = useNavigate();
   const addToast = useToastStore((state) => state.addToast);
   const fetchUser = useUserStore((state) => state.fetchUser);
+  const storeUser = useUserStore((state) => state.user);
 
   const [dashboard, setDashboard] = useState(null);
+  const [heatmap, setHeatmap] = useState({ days: [], stats: null });
   const [loading, setLoading] = useState(true);
 
   const greeting = useMemo(() => getGreeting(), []);
-  const user = useUserStore((state) => state.user);
 
   useEffect(() => {
     let active = true;
@@ -31,10 +47,24 @@ function Dashboard() {
     async function loadDashboard() {
       try {
         setLoading(true);
-        const { data } = await api.get("/api/dashboard");
 
-        if (active) {
-          setDashboard(data?.data || null);
+        const [dashboardResponse, heatmapResponse] = await Promise.all([
+          api.get("/api/dashboard"),
+          api
+            .get("/api/sessions/heatmap", { params: { days: 112 } })
+            .catch(() => null),
+        ]);
+
+        if (!active) return;
+
+        setDashboard(dashboardResponse.data?.data || null);
+
+        const heatmapPayload = heatmapResponse?.data;
+        if (heatmapPayload?.success) {
+          setHeatmap({
+            days: heatmapPayload.days || [],
+            stats: heatmapPayload.stats || null,
+          });
         }
       } catch (error) {
         addToast(
@@ -42,9 +72,7 @@ function Dashboard() {
           "error",
         );
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     }
 
@@ -58,15 +86,21 @@ function Dashboard() {
   const todaySessionsCount = dashboard?.todaySessionsCount || 0;
   const todayStudyMinutes = dashboard?.todayStudyMinutes || 0;
   const dashboardUser = dashboard?.user || {};
-  const totalXP = Number(dashboardUser.totalXP ?? user?.totalXP ?? 0);
-  // Derive the level bar from the exact XP shown on the card so the
-  // progress bar and the numbers always stay in sync.
-  const levelInfo = getLevelInfo(totalXP);
+  const totalXP = Number(dashboardUser.totalXP ?? storeUser?.totalXP ?? 0);
+  const levelInfo = dashboardUser.levelInfo || getLevelInfo(totalXP);
 
-  const weeklyStudyData = dashboard?.weeklyStudyData || [];
-  const recentBadges = dashboard?.recentBadges || [];
   const todayTasks = dashboard?.todayTasks || [];
+  const recentBadges = dashboard?.recentBadges || [];
   const recentSessions = dashboard?.recentSessions || [];
+
+  const headerUser = {
+    username: dashboardUser.name || storeUser?.name,
+    currentLevel: levelInfo.level,
+    currentStreak:
+      dashboardUser.currentStreak ?? storeUser?.currentStreak ?? 0,
+    totalXP,
+    todayStudyMinutes,
+  };
 
   const refreshDashboard = async () => {
     try {
@@ -107,133 +141,46 @@ function Dashboard() {
     }
   };
 
-  return (
-    <div className="space-y-6">
-      <div
-        data-tour="timer-card"
-        className="rounded-3xl border border-sand bg-gradient-hero p-8 shadow-warm"
-      >
-        <div className="grid gap-6 md:grid-cols-[1.3fr_0.7fr] md:items-center">
-          <div>
-            <div className="text-espresso text-3xl font-bold">
-              {greeting.text}, {user?.name || "Student"}!{" "}
-              <IconSymbol
-                symbol={greeting.emoji}
-                size={24}
-                className="inline"
-              />
-            </div>
-            <div className="mt-2 text-warmgray text-base">
-              {getMotivationalMessage(
-                user?.currentStreak || 0,
-                todaySessionsCount,
-              )}
-            </div>
-          </div>
+  if (loading || !dashboard) {
+    return (
+      <div className="font-['Outfit'] text-[#3B2F2F]">
+        <DashboardSkeleton />
+      </div>
+    );
+  }
 
-          <div className="flex items-center justify-start md:justify-end">
-            <Button size="lg" onClick={() => navigate("/timer")}>
-              ▶ Start Pomodoro
-            </Button>
-          </div>
-        </div>
+  return (
+    <div className="mx-auto max-w-7xl space-y-4 font-['Outfit'] text-[#3B2F2F]">
+      <div data-tour="timer-card">
+        <DashboardHeader
+          user={headerUser}
+          greetingText={greeting.text}
+          subtitle={getMotivationalMessage(
+            headerUser.currentStreak,
+            todaySessionsCount,
+          )}
+        />
       </div>
 
-      {loading || !dashboard ? (
-        <div className="space-y-6">
-          <div className="rounded-3xl border border-sand bg-surface p-8 shadow-warm">
-            <SkeletonGroup count={1} variant="card" className="h-20" />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-7">
+          <div data-tour="stats-overview">
+            <StudyHeatmap heatmapData={heatmap.days} stats={heatmap.stats} />
           </div>
-
-          <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <SkeletonGroup count={4} variant="stat" />
-          </section>
-
-          <section className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-            <div className="lg:col-span-2">
-              <SkeletonGroup count={1} variant="card" className="h-72" />
-            </div>
-          </section>
-
-          <section className="grid gap-4 lg:grid-cols-2">
-            <SkeletonGroup count={2} variant="card" className="h-72" />
-          </section>
+          <TodayTasksWidget
+            tasks={todayTasks}
+            onComplete={handleQuickComplete}
+          />
         </div>
-      ) : (
-        <>
-          <section
-            data-tour="stats-overview"
-            className="grid gap-4 md:grid-cols-2 lg:grid-cols-4"
-          >
-            <StatCard
-              label="LEVEL"
-              value={`Lv ${levelInfo.level}`}
-              icon="🎯"
-              accentColor="text-primary"
-              subtitle={levelInfo.title}
-            >
-              <div className="w-full">
-                <div className="w-full h-2 bg-sand rounded-full mt-3">
-                  <div
-                    className="h-full bg-gradient-xp rounded-full"
-                    style={{
-                      width: `${Math.min(100, Math.max(0, Number(levelInfo.progress || 0)))}%`,
-                    }}
-                  />
-                </div>
-                <div className="mt-1 text-warmgray text-xs">
-                  {levelInfo.currentLevelXP} / {levelInfo.nextLevelXP} XP
-                </div>
-              </div>
-            </StatCard>
 
-            <StatCard
-              label="STREAK"
-              value={`${user?.currentStreak || 0} days`}
-              icon="🔥"
-              accentColor="text-game-fire"
-              subtitle={`Longest: ${user?.longestStreak || 0} days`}
-            />
-
-            <StatCard
-              label="TOTAL XP"
-              value={totalXP.toLocaleString()}
-              icon="⚡"
-              accentColor="text-game-xp"
-              subtitle="All-time earnings"
-            />
-
-            <StatCard
-              label="TODAY"
-              value={`${todaySessionsCount}`}
-              icon="⏱️"
-              accentColor="text-accent"
-              subtitle={`${todayStudyMinutes} min studied`}
-            />
-          </section>
-
-          <section className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-            <div className="lg:col-span-2">
-              <WeeklyChart data={weeklyStudyData} />
-            </div>
-          </section>
-
-          <section className="grid gap-4 lg:grid-cols-2">
-            <div className="lg:col-span-2">
-              <RecentBadgesPanel badges={recentBadges} />
-            </div>
-            <div>
-              <TodayTasksList
-                tasks={todayTasks}
-                onComplete={handleQuickComplete}
-              />
-            </div>
-            <div>
-              <RecentSessionsList sessions={recentSessions} />
-            </div>
-          </section>
-        </>
-      )}
+        <div className="space-y-4 lg:col-span-5">
+          <LevelProgressCard
+            user={{ ...dashboardUser, totalXP, levelInfo }}
+          />
+          <CompactBadgesWidget badges={recentBadges} />
+          <RecentSessionsWidget sessions={recentSessions} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -345,3 +345,111 @@ export async function getRecentSessions(req, res, next) {
     next(error)
   }
 }
+
+function getHeatmapLevel(minutes) {
+  if (minutes >= 120) return 4
+  if (minutes >= 60) return 3
+  if (minutes >= 30) return 2
+  if (minutes > 0) return 1
+  return 0
+}
+
+export async function getStudyHeatmap(req, res, next) {
+  try {
+    const requestedDays = Number.parseInt(req.query.days, 10)
+    const days = Number.isFinite(requestedDays)
+      ? Math.min(Math.max(requestedDays, 7), 371)
+      : 112
+
+    // Use UTC calendar days so the grid matches the rest of the dashboard's
+    // streak/session calculations. Align the first column to Sunday.
+    const today = new Date()
+    today.setUTCHours(0, 0, 0, 0)
+
+    const rangeStart = new Date(today)
+    rangeStart.setUTCDate(rangeStart.getUTCDate() - (days - 1))
+    rangeStart.setUTCDate(rangeStart.getUTCDate() - rangeStart.getUTCDay())
+
+    const rangeEnd = new Date(today)
+    rangeEnd.setUTCDate(rangeEnd.getUTCDate() + 1)
+
+    const sessions = await StudySession.aggregate([
+      {
+        $match: {
+          userId: req.user._id,
+          isCompleted: true,
+          completedAt: { $gte: rangeStart, $lt: rangeEnd },
+        },
+      },
+      {
+        $group: {
+          _id: {
+            $dateToString: {
+              format: '%Y-%m-%d',
+              date: '$completedAt',
+              timezone: 'UTC',
+            },
+          },
+          totalSeconds: { $sum: '$actualElapsedSeconds' },
+          sessionCount: { $sum: 1 },
+          xpEarned: { $sum: '$xpEarned' },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ])
+
+    const sessionMap = new Map()
+    for (const entry of sessions) {
+      sessionMap.set(entry._id, {
+        minutes: Math.round(Number(entry.totalSeconds || 0) / 60),
+        sessionCount: Number(entry.sessionCount || 0),
+        xpEarned: Number(entry.xpEarned || 0),
+      })
+    }
+
+    const heatmapDays = []
+    let totalActiveDays = 0
+    let totalMinutesStudied = 0
+
+    const cursor = new Date(rangeStart)
+    while (cursor <= today) {
+      const dateStr = cursor.toISOString().slice(0, 10)
+      const dayData = sessionMap.get(dateStr) || {
+        minutes: 0,
+        sessionCount: 0,
+        xpEarned: 0,
+      }
+
+      const level = getHeatmapLevel(dayData.minutes)
+      if (level > 0) totalActiveDays += 1
+      totalMinutesStudied += dayData.minutes
+
+      heatmapDays.push({
+        date: dateStr,
+        dayOfWeek: cursor.getUTCDay(),
+        minutes: dayData.minutes,
+        count: dayData.sessionCount,
+        xp: dayData.xpEarned,
+        level,
+      })
+
+      cursor.setUTCDate(cursor.getUTCDate() + 1)
+    }
+
+    res.json({
+      success: true,
+      stats: {
+        totalMinutesStudied,
+        totalHoursStudied: (totalMinutesStudied / 60).toFixed(1),
+        totalActiveDays,
+      },
+      range: {
+        start: rangeStart.toISOString().slice(0, 10),
+        end: today.toISOString().slice(0, 10),
+      },
+      days: heatmapDays,
+    })
+  } catch (error) {
+    next(error)
+  }
+}

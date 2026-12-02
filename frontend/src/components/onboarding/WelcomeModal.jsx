@@ -56,7 +56,7 @@ function WelcomeModal() {
         <p className="mt-3 text-sm leading-6 text-[#3B2F2F]/80">
           StudyMitra turns your study routine into a game. Log focus sessions to
           earn XP, keep your streak alive, unlock badges, and climb the
-          leaderboard while you work through your syllabus.
+          leaderboard while you work through your subjects.
         </p>
         <p className="mt-2 text-sm leading-6 text-[#3B2F2F]/60">
           Take a short tour to see where everything lives.

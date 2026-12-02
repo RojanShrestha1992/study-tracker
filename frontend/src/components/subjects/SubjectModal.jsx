@@ -32,7 +32,6 @@ const ICONS = [
 
 function SubjectModal({ isOpen, onClose, subject, onSuccess }) {
   const [name, setName] = useState("");
-  const [code, setCode] = useState("");
   const [color, setColor] = useState(COLORS[0]);
   const [icon, setIcon] = useState(ICONS[0]);
   const [loading, setLoading] = useState(false);
@@ -42,12 +41,10 @@ function SubjectModal({ isOpen, onClose, subject, onSuccess }) {
     if (subject) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setName(subject.name || "");
-      setCode(subject.code || "");
       setColor(subject.color || COLORS[0]);
       setIcon(subject.icon || ICONS[0]);
     } else {
       setName("");
-      setCode("");
       setColor(COLORS[0]);
       setIcon(ICONS[0]);
     }
@@ -68,14 +65,12 @@ function SubjectModal({ isOpen, onClose, subject, onSuccess }) {
       if (subject) {
         await api.put(`/api/subjects/${subject._id}`, {
           name: name.trim(),
-          code: code.trim(),
           color,
           icon,
         });
       } else {
         await api.post("/api/subjects", {
           name: name.trim(),
-          code: code.trim(),
           color,
           icon,
         });
@@ -108,18 +103,6 @@ function SubjectModal({ isOpen, onClose, subject, onSuccess }) {
             onChange={(event) => setName(event.target.value)}
             className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-espresso outline-none"
             placeholder="Math"
-          />
-        </div>
-
-        <div>
-          <label className="mb-2 block text-sm text-warmgray">
-            Course Code (optional)
-          </label>
-          <input
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-            className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-espresso outline-none"
-            placeholder="PHY-101"
           />
         </div>
 

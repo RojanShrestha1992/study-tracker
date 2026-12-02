@@ -1,6 +1,6 @@
+import { AlertTriangle, CircleHelp } from "lucide-react";
 import Modal from "./Modal.jsx";
 import Button from "./Button.jsx";
-import IconSymbol from "./IconSymbol.jsx";
 
 function ConfirmDialog({
   isOpen,
@@ -13,6 +13,7 @@ function ConfirmDialog({
   onConfirm,
 }) {
   const isDanger = confirmVariant === "danger";
+  const Icon = isDanger ? AlertTriangle : CircleHelp;
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title}>
@@ -20,7 +21,7 @@ function ConfirmDialog({
         <div
           className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${isDanger ? "bg-status-missed/10 text-status-missed" : "bg-primary-light text-primary"}`}
         >
-          <IconSymbol symbol={isDanger ? "🚨" : "❓"} size={30} />
+          <Icon size={30} aria-hidden="true" />
         </div>
 
         <p className="text-espresso text-sm leading-6">{message}</p>

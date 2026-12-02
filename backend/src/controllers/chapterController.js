@@ -133,6 +133,17 @@ export async function createChapter(req, res, next) {
       return res.status(400).json({ message: errors[0], errors })
     }
 
+    const duplicate = await Chapter.exists({
+      userId: req.user._id,
+      subjectId,
+      chapterNumber: value.chapterNumber,
+    })
+    if (duplicate) {
+      return res.status(400).json({
+        message: 'A chapter with this number already exists for this subject',
+      })
+    }
+
     try {
       const chapter = await Chapter.create({
         userId: req.user._id,
@@ -172,6 +183,23 @@ export async function updateChapter(req, res, next) {
     }
     if (Object.keys(value).length === 0) {
       return res.status(400).json({ message: 'No chapter fields to update' })
+    }
+
+    if (
+      value.chapterNumber !== undefined &&
+      value.chapterNumber !== chapter.chapterNumber
+    ) {
+      const duplicate = await Chapter.exists({
+        userId: req.user._id,
+        subjectId: chapter.subjectId,
+        chapterNumber: value.chapterNumber,
+        _id: { $ne: chapter._id },
+      })
+      if (duplicate) {
+        return res.status(400).json({
+          message: 'A chapter with this number already exists for this subject',
+        })
+      }
     }
 
     Object.assign(chapter, value)

@@ -21,10 +21,10 @@ export const ONBOARDING_STEPS = [
     placement: "left",
   },
   {
-    target: '[data-tour="syllabus-nav"]',
-    title: "Syllabus & Chapter Engine",
+    target: '[data-tour="subjects-nav"]',
+    title: "Subjects & Chapter Curriculum",
     description:
-      "Organize your subjects into structured units and chapters. Track completion percentages and set target study chapters.",
+      "Organize each subject into a clean chapter checklist. Track completion percentages and jump straight into a focused study session.",
     icon: "BookOpen",
     placement: "right",
   },
@@ -32,7 +32,7 @@ export const ONBOARDING_STEPS = [
     target: '[data-tour="tasks-nav"]',
     title: "Task Management & AI Breakdown",
     description:
-      "Break complex syllabus topics into bite-sized actionable tasks. Earn +100 XP for every task marked completed.",
+      "Break complex subjects into bite-sized actionable tasks. Earn +100 XP for every task marked completed.",
     icon: "CheckSquare",
     placement: "right",
   },
