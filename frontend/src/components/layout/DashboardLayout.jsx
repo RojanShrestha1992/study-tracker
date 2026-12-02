@@ -4,22 +4,33 @@ import Sidebar from "./Sidebar.jsx";
 import ToastContainer from "../ui/ToastContainer.jsx";
 import useUserStore from "../../stores/userStore.js";
 import useSoundStore from "../../stores/soundStore.js";
+import useTimerTicker from "../../hooks/useTimerTicker.js";
+import useOnboardingStore from "../../stores/onboardingStore.js";
+import WelcomeModal from "../onboarding/WelcomeModal.jsx";
+import OnboardingSpotlight from "../onboarding/OnboardingSpotlight.jsx";
 
 function DashboardLayout() {
   const fetchUser = useUserStore((state) => state.fetchUser);
   const loading = useUserStore((state) => state.loading);
+
+  useTimerTicker();
 
   useEffect(() => {
     fetchUser();
   }, [fetchUser]);
 
   const user = useUserStore((s) => s.user);
+  const initOnboarding = useOnboardingStore((state) => state.initOnboarding);
 
   useEffect(() => {
     if (user?.settings?.soundEnabled !== undefined) {
       useSoundStore.getState().initFromUser(user);
     }
   }, [user]);
+
+  useEffect(() => {
+    initOnboarding(user);
+  }, [initOnboarding, user]);
 
   // Only show the full-page spinner on the initial load, never during a
   // background refresh after an action (e.g. completing a task).
@@ -43,6 +54,8 @@ function DashboardLayout() {
         </main>
       </div>
       <ToastContainer />
+      <WelcomeModal />
+      <OnboardingSpotlight />
     </div>
   );
 }

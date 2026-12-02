@@ -1,7 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import { X } from "lucide-react";
 
 function Modal({ isOpen, onClose, title, children }) {
+  const titleId = useId();
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -26,15 +28,20 @@ function Modal({ isOpen, onClose, title, children }) {
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         className="w-full max-w-md rounded-3xl border border-sand bg-surface p-6 shadow-warm-lg"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-xl font-semibold text-espresso">{title}</h3>
+          <h3 id={titleId} className="text-xl font-semibold text-espresso">
+            {title}
+          </h3>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-2 text-warmgray hover:bg-primary-light hover:text-primary"
+            className="rounded-full p-2 text-warmgray transition-all hover:bg-primary-light hover:text-primary active:scale-95"
           >
             <X size={18} aria-hidden="true" />
           </button>

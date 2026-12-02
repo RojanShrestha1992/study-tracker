@@ -1,7 +1,11 @@
+import { useNavigate } from "react-router-dom";
+import { BookOpen, Layers } from "lucide-react";
 import Button from "../ui/Button.jsx";
 import IconSymbol from "../ui/IconSymbol.jsx";
 
 function SubjectCard({ subject, onEdit, onDelete }) {
+  const navigate = useNavigate();
+
   return (
     <div
       className="rounded-3xl border border-sand bg-surface p-6 shadow-warm"
@@ -14,7 +18,33 @@ function SubjectCard({ subject, onEdit, onDelete }) {
         </div>
       </div>
       <h3 className="text-xl font-semibold text-espresso">{subject.name}</h3>
-      <div className="mt-6 flex gap-2">
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() =>
+            navigate(`/subjects/${subject._id}/syllabus`, {
+              state: { subjectName: subject.name },
+            })
+          }
+          className="flex-1 justify-center"
+        >
+          <Layers size={15} aria-hidden="true" />
+          Syllabus
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() =>
+            navigate(`/subjects/${subject._id}/chapters`, {
+              state: { subjectName: subject.name },
+            })
+          }
+          className="flex-1 justify-center"
+        >
+          <BookOpen size={15} aria-hidden="true" />
+          Chapters
+        </Button>
         <Button
           variant="ghost"
           size="sm"

@@ -1,4 +1,6 @@
 import Subject from '../models/Subject.js'
+import Chapter from '../models/Chapter.js'
+import Unit from '../models/Unit.js'
 import StudySession from '../models/StudySession.js'
 import Task from '../models/Task.js'
 
@@ -28,7 +30,7 @@ export async function getSubjects(req, res, next) {
 
 export async function createSubject(req, res, next) {
   try {
-    const { name, color, icon } = req.body
+    const { name, code, color, icon } = req.body
 
     if (!name || !color || !icon) {
       return res.status(400).json({ message: 'Name, color, and icon are required' })
@@ -37,6 +39,7 @@ export async function createSubject(req, res, next) {
     const subject = await Subject.create({
       userId: req.user._id,
       name,
+      code: typeof code === 'string' ? code.trim() : '',
       color,
       icon,
     })
@@ -50,7 +53,7 @@ export async function createSubject(req, res, next) {
 export async function updateSubject(req, res, next) {
   try {
     const { id } = req.params
-    const { name, color, icon } = req.body
+    const { name, code, color, icon } = req.body
 
     const subject = await Subject.findOne({ _id: id, userId: req.user._id })
     if (!subject) {
@@ -58,6 +61,9 @@ export async function updateSubject(req, res, next) {
     }
 
     if (name !== undefined) subject.name = name
+    if (code !== undefined) {
+      subject.code = typeof code === 'string' ? code.trim() : ''
+    }
     if (color !== undefined) subject.color = color
     if (icon !== undefined) subject.icon = icon
 
@@ -78,6 +84,8 @@ export async function deleteSubject(req, res, next) {
     }
 
     await Subject.deleteOne({ _id: id, userId: req.user._id })
+    await Chapter.deleteMany({ userId: req.user._id, subjectId: id })
+    await Unit.deleteMany({ userId: req.user._id, subjectId: id })
     await StudySession.deleteMany({ userId: req.user._id, subjectId: id })
     await Task.deleteMany({ userId: req.user._id, subjectId: id })
 

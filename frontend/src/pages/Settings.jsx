@@ -8,6 +8,7 @@ import useSoundStore from "../stores/soundStore.js";
 import Button from "../components/ui/Button.jsx";
 import DeleteAccountModal from "../components/settings/DeleteAccountModal.jsx";
 import IconSymbol from "../components/ui/IconSymbol.jsx";
+import HelpMenu from "../components/common/HelpMenu.jsx";
 
 const DEFAULT_SETTINGS = {
   workDuration: 25,
@@ -22,8 +23,9 @@ function Settings() {
   const user = useUserStore((state) => state.user);
   const fetchUser = useUserStore((state) => state.fetchUser);
   const clearUser = useUserStore((state) => state.clearUser);
-  const timerRunning = useTimerStore((state) => state.isRunning);
-  const initTimer = useTimerStore((state) => state.initTimer);
+  const timerBusy = useTimerStore((state) => state.isActive || state.isPaused);
+  const timerMode = useTimerStore((state) => state.mode);
+  const setMode = useTimerStore((state) => state.setMode);
   const soundEnabled = useSoundStore((s) => s.soundEnabled);
   const setSoundEnabled = useSoundStore((s) => s.setSoundEnabled);
 
@@ -69,8 +71,8 @@ function Settings() {
       await fetchUser();
       setOriginal(form);
 
-      if (!timerRunning) {
-        initTimer(data?.settings || form);
+      if (!timerBusy) {
+        setMode(timerMode, data?.settings || form);
       } else {
         addToast(
           "Settings saved! Changes apply after current session ends.",
@@ -245,6 +247,16 @@ function Settings() {
             <div className="h-6 w-11 rounded-full border border-sand bg-cream after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-warmgray after:transition-all peer-checked:bg-primary peer-checked:after:translate-x-full peer-checked:after:bg-white" />
           </label>
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-[#E7DCCF] bg-[#FFFCF7] p-6 shadow-warm">
+        <h2 className="mb-1 text-xl font-semibold text-[#3B2F2F]">
+          Help &amp; Tour
+        </h2>
+        <p className="mb-5 text-sm text-[#7C6A5D]">
+          Replay the interactive walkthrough whenever you need a refresher.
+        </p>
+        <HelpMenu />
       </section>
 
       <section className="rounded-2xl border border-status-missed/30 bg-status-missed/5 p-6 shadow-warm">

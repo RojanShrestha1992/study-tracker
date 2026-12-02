@@ -12,6 +12,20 @@ const subjectSchema = new mongoose.Schema(
       required: [true, 'Subject name is required'],
       trim: true,
     },
+    code: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    examDate: {
+      type: Date,
+      default: null,
+    },
+    totalEstimatedHours: {
+      type: Number,
+      default: 0,
+      min: [0, 'Total estimated hours cannot be negative'],
+    },
     color: {
       type: String,
       required: [true, 'Subject color is required'],

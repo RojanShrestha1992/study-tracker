@@ -1,4 +1,4 @@
-import { Award, X } from "lucide-react";
+import { Award, Sparkles, X } from "lucide-react";
 
 function Toast({ toast, onRemove }) {
   const base =
@@ -9,6 +9,7 @@ function Toast({ toast, onRemove }) {
     error: "border-red-500",
     info: "border-primary",
     badge: "border-primary bg-gradient-badge text-white",
+    xp: "border-[#D97706] bg-gradient-badge text-white",
   };
 
   return (
@@ -17,13 +18,14 @@ function Toast({ toast, onRemove }) {
         <div className="flex-1">
           <div className="flex items-center gap-2 font-semibold">
             {toast.type === "badge" && <Award size={18} aria-hidden="true" />}
+            {toast.type === "xp" && <Sparkles size={18} aria-hidden="true" />}
             <span>{toast.message}</span>
           </div>
         </div>
         <button
           type="button"
           onClick={() => onRemove(toast.id)}
-          className="text-current/80 hover:text-current"
+          className="text-current/80 transition-all hover:text-current active:scale-95"
         >
           <X size={16} aria-hidden="true" />
         </button>

@@ -17,19 +17,17 @@ function AvatarModal({ isOpen, onClose, currentAvatar, onUpdate }) {
   const addToast = useToastStore((state) => state.addToast);
   const fetchUser = useUserStore((state) => state.fetchUser);
 
-  // Clean up the object URL when the modal closes.
-  useEffect(() => {
-    if (!isOpen) {
-      setSelectedFile(null);
-      setPreviewUrl("");
-    }
-  }, [isOpen]);
-
   useEffect(() => {
     return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, [previewUrl]);
+
+  const handleClose = () => {
+    setSelectedFile(null);
+    setPreviewUrl("");
+    onClose();
+  };
 
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
@@ -83,7 +81,7 @@ function AvatarModal({ isOpen, onClose, currentAvatar, onUpdate }) {
       addToast("Profile picture updated!", "success");
       onUpdate?.();
       await fetchUser();
-      onClose();
+      handleClose();
     } catch (error) {
       addToast(
         error.response?.data?.message ||
@@ -97,7 +95,7 @@ function AvatarModal({ isOpen, onClose, currentAvatar, onUpdate }) {
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Upload Profile Picture">
+    <Modal isOpen={isOpen} onClose={handleClose} title="Upload Profile Picture">
       <div className="flex flex-col items-center gap-5">
         {/* Preview */}
         <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-gradient-badge text-6xl shadow-warm-lg">

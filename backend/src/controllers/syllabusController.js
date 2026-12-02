@@ -1,7 +1,11 @@
 import { PDFParse } from "pdf-parse";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { isValidObjectId } from "mongoose";
 import Subject from "../models/Subject.js";
 import Task from "../models/Task.js";
+import Unit from "../models/Unit.js";
+import Chapter from "../models/Chapter.js";
+import { addXP } from "../utils/xpUtils.js";
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 const allowedColors = new Set([
@@ -274,4 +278,556 @@ const bulkSaveSyllabus = async (req, res) => {
   }
 };
 
-export { parseSyllabusText, parseSyllabusPdf, bulkSaveSyllabus };
+const VALID_CHAPTER_STATUSES = ["not_started", "in_progress", "completed"];
+const CHAPTER_COMPLETION_XP = 100;
+const DAY_IN_MS = 1000 * 60 * 60 * 24;
+
+function toPlain(document) {
+  if (!document) return null;
+  return typeof document.toObject === "function"
+    ? document.toObject()
+    : document;
+}
+
+function normalizeStatus(status) {
+  if (status === "pending") return "not_started";
+  if (status === "ongoing") return "in_progress";
+  if (VALID_CHAPTER_STATUSES.includes(status)) return status;
+  return "not_started";
+}
+
+function parsePositiveInteger(value) {
+  const number = Number(value);
+  return Number.isInteger(number) && number >= 1 ? number : null;
+}
+
+function parseHours(value) {
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0.25 ? number : null;
+}
+
+function validTitle(value, maxLength = 150) {
+  if (typeof value !== "string") return null;
+  const title = value.trim();
+  if (!title || title.length > maxLength) return null;
+  return title;
+}
+
+function isDuplicateKeyError(error) {
+  return error?.code === 11000;
+}
+
+async function findOwnedSubject(req, res, subjectId) {
+  if (!isValidObjectId(subjectId)) {
+    res.status(400).json({ message: "Invalid subject id" });
+    return null;
+  }
+
+  const subject = await Subject.findOne({
+    _id: subjectId,
+    userId: req.user._id,
+  });
+  if (!subject) {
+    res.status(404).json({ message: "Subject not found" });
+    return null;
+  }
+
+  return subject;
+}
+
+function buildMetrics(subject, chapters) {
+  const totalChapters = chapters.length;
+  const completedChapters = chapters.filter(
+    (chapter) => normalizeStatus(chapter.status) === "completed",
+  ).length;
+  const inProgressChapters = chapters.filter(
+    (chapter) => normalizeStatus(chapter.status) === "in_progress",
+  ).length;
+  const notStartedChapters = chapters.filter(
+    (chapter) => normalizeStatus(chapter.status) === "not_started",
+  ).length;
+  const totalEstimatedHours = chapters.reduce(
+    (sum, chapter) => sum + (Number(chapter.estimatedHours) || 0),
+    0,
+  );
+  const completedHours = chapters
+    .filter((chapter) => normalizeStatus(chapter.status) === "completed")
+    .reduce((sum, chapter) => sum + (Number(chapter.estimatedHours) || 0), 0);
+  const remainingHours = Math.max(0, totalEstimatedHours - completedHours);
+
+  let examCountdownDays = null;
+  let examExpired = false;
+  if (subject?.examDate) {
+    const examTime = new Date(subject.examDate).getTime();
+    if (Number.isFinite(examTime)) {
+      const difference = examTime - Date.now();
+      examCountdownDays = Math.max(0, Math.ceil(difference / DAY_IN_MS));
+      examExpired = difference < 0;
+    }
+  }
+
+  return {
+    completionPercentage:
+      totalChapters > 0 ? Math.round((completedChapters / totalChapters) * 100) : 0,
+    totalChapters,
+    completedChapters,
+    inProgressChapters,
+    notStartedChapters,
+    totalEstimatedHours,
+    totalHours: totalEstimatedHours,
+    completedHours,
+    remainingHours,
+    examCountdownDays,
+    examDaysRemaining: examCountdownDays,
+    examExpired,
+  };
+}
+
+function buildUnitPayload(unit, chapters) {
+  const unitChapters = chapters
+    .filter((chapter) => String(chapter.unitId) === String(unit._id))
+    .sort(
+      (first, second) =>
+        (Number(first.chapterNumber) || 0) - (Number(second.chapterNumber) || 0),
+    );
+  const unitCompletedChapters = unitChapters.filter(
+    (chapter) => normalizeStatus(chapter.status) === "completed",
+  ).length;
+  const unitEstimatedHours = unitChapters.reduce(
+    (sum, chapter) => sum + (Number(chapter.estimatedHours) || 0),
+    0,
+  );
+
+  return {
+    ...toPlain(unit),
+    chapters: unitChapters.map(toPlain),
+    unitTotalChapters: unitChapters.length,
+    unitCompletedChapters,
+    unitProgressPercentage:
+      unitChapters.length > 0
+        ? Math.round((unitCompletedChapters / unitChapters.length) * 100)
+        : 0,
+    unitEstimatedHours,
+    unitCompletedHours: unitChapters
+      .filter((chapter) => normalizeStatus(chapter.status) === "completed")
+      .reduce((sum, chapter) => sum + (Number(chapter.estimatedHours) || 0), 0),
+  };
+}
+
+const getSyllabusBySubject = async (req, res, next) => {
+  try {
+    const subject = await findOwnedSubject(req, res, req.params.subjectId);
+    if (!subject) return;
+
+    const [units, chapters] = await Promise.all([
+      Unit.find({ userId: req.user._id, subjectId: subject._id }).sort({
+        order: 1,
+        unitNumber: 1,
+      }),
+      Chapter.find({ userId: req.user._id, subjectId: subject._id }).sort({
+        chapterNumber: 1,
+      }),
+    ]);
+
+    const plainChapters = chapters.map((chapter) => ({
+      ...toPlain(chapter),
+      status: normalizeStatus(chapter.status),
+    }));
+    res.json({
+      success: true,
+      subject: toPlain(subject),
+      units: units.map((unit) => buildUnitPayload(unit, plainChapters)),
+      metrics: buildMetrics(subject, plainChapters),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const createUnit = async (req, res, next) => {
+  try {
+    const subject = await findOwnedSubject(req, res, req.body.subjectId);
+    if (!subject) return;
+
+    const unitNumber = parsePositiveInteger(req.body.unitNumber);
+    const title = validTitle(req.body.title);
+    if (!unitNumber) {
+      return res.status(400).json({ message: "Unit number must be a positive integer" });
+    }
+    if (!title) {
+      return res.status(400).json({ message: "Unit title is required" });
+    }
+
+    try {
+      const unit = await Unit.create({
+        userId: req.user._id,
+        subjectId: subject._id,
+        unitNumber,
+        title,
+        description:
+          typeof req.body.description === "string" ? req.body.description.trim() : "",
+        order: parsePositiveInteger(req.body.order) || unitNumber,
+      });
+      return res.status(201).json({ success: true, unit: toPlain(unit) });
+    } catch (error) {
+      if (isDuplicateKeyError(error)) {
+        return res.status(400).json({ message: "Unit number already exists" });
+      }
+      throw error;
+    }
+  } catch (error) {
+    next(error);
+  }
+};
+
+const createSyllabusChapter = async (req, res, next) => {
+  try {
+    const subject = await findOwnedSubject(req, res, req.body.subjectId);
+    if (!subject) return;
+
+    if (!isValidObjectId(req.body.unitId)) {
+      return res.status(400).json({ message: "Invalid unit id" });
+    }
+
+    const unit = await Unit.findOne({
+      _id: req.body.unitId,
+      userId: req.user._id,
+      subjectId: subject._id,
+    });
+    if (!unit) {
+      return res.status(404).json({ message: "Unit not found for this subject" });
+    }
+
+    const chapterNumber = parsePositiveInteger(req.body.chapterNumber);
+    const title = validTitle(req.body.title);
+    const estimatedHours = parseHours(req.body.estimatedHours ?? 1);
+    if (!chapterNumber) {
+      return res.status(400).json({ message: "Chapter number must be a positive integer" });
+    }
+    if (!title) {
+      return res.status(400).json({ message: "Chapter title is required" });
+    }
+    if (!estimatedHours) {
+      return res.status(400).json({ message: "Estimated hours must be at least 0.25" });
+    }
+
+    try {
+      const chapter = await Chapter.create({
+        userId: req.user._id,
+        subjectId: subject._id,
+        unitId: unit._id,
+        chapterNumber,
+        title,
+        description:
+          typeof req.body.description === "string" ? req.body.description.trim() : "",
+        estimatedHours,
+        order: parsePositiveInteger(req.body.order) || chapterNumber,
+      });
+      return res.status(201).json({ success: true, chapter: toPlain(chapter) });
+    } catch (error) {
+      if (isDuplicateKeyError(error)) {
+        return res.status(400).json({ message: "Chapter number already exists in this unit" });
+      }
+      throw error;
+    }
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateChapterStatus = async (req, res, next) => {
+  try {
+    const { chapterId } = req.params;
+    const status = req.body.status;
+
+    if (!isValidObjectId(chapterId)) {
+      return res.status(400).json({ message: "Invalid chapter id" });
+    }
+    if (!VALID_CHAPTER_STATUSES.includes(status)) {
+      return res.status(400).json({ message: "Invalid chapter status" });
+    }
+
+    let chapter = await Chapter.findOne({
+      _id: chapterId,
+      userId: req.user._id,
+    });
+    if (!chapter) {
+      return res.status(404).json({ message: "Chapter not found" });
+    }
+
+    const previousStatus = chapter.status;
+    const previousCompletedAt = chapter.completedAt || null;
+    const now = new Date();
+    let xpEarned = 0;
+    let xpResult = null;
+
+    if (status === "completed" && !chapter.xpAwarded) {
+      const claimedChapter = await Chapter.findOneAndUpdate(
+        { _id: chapterId, userId: req.user._id, xpAwarded: false },
+        { $set: { status, xpAwarded: true, completedAt: now } },
+        { new: true },
+      );
+
+      if (claimedChapter) {
+        chapter = claimedChapter;
+        xpEarned = CHAPTER_COMPLETION_XP;
+
+        try {
+          xpResult = await addXP(req.user._id, CHAPTER_COMPLETION_XP);
+        } catch (error) {
+          await Chapter.updateOne(
+            { _id: chapterId, userId: req.user._id, xpAwarded: true },
+            {
+              $set: {
+                status: previousStatus,
+                xpAwarded: false,
+                completedAt: previousCompletedAt,
+              },
+            },
+          );
+          throw error;
+        }
+      } else {
+        chapter = await Chapter.findOne({ _id: chapterId, userId: req.user._id });
+        chapter.status = status;
+        chapter.completedAt = now;
+        await chapter.save();
+      }
+    } else {
+      chapter.status = status;
+      chapter.completedAt = status === "completed" ? now : null;
+      await chapter.save();
+    }
+
+    return res.json({
+      success: true,
+      chapter: toPlain(chapter),
+      xpEarned,
+      earnedXp: xpEarned,
+      ...(xpResult
+        ? {
+            newXP: xpResult.newXP,
+            newLevel: xpResult.newLevel,
+            leveledUp: xpResult.leveledUp,
+          }
+        : {}),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateExamDate = async (req, res, next) => {
+  try {
+    const subject = await findOwnedSubject(req, res, req.params.subjectId);
+    if (!subject) return;
+
+    const rawDate = req.body.examDate;
+    if (rawDate === null || rawDate === "") {
+      subject.examDate = null;
+    } else {
+      const examDate = new Date(rawDate);
+      if (Number.isNaN(examDate.getTime())) {
+        return res.status(400).json({ message: "Invalid exam date" });
+      }
+      subject.examDate = examDate;
+    }
+
+    await subject.save();
+    const chapters = (await Chapter.find({
+      userId: req.user._id,
+      subjectId: subject._id,
+    }).lean()).map((chapter) => ({
+      ...chapter,
+      status: normalizeStatus(chapter.status),
+    }));
+
+    res.json({
+      success: true,
+      subject: toPlain(subject),
+      metrics: buildMetrics(subject, chapters),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateUnit = async (req, res, next) => {
+  try {
+    const { unitId } = req.params;
+    if (!isValidObjectId(unitId)) {
+      return res.status(400).json({ message: "Invalid unit id" });
+    }
+
+    const unit = await Unit.findOne({ _id: unitId, userId: req.user._id });
+    if (!unit) {
+      return res.status(404).json({ message: "Unit not found" });
+    }
+
+    if (req.body.unitNumber !== undefined) {
+      const unitNumber = parsePositiveInteger(req.body.unitNumber);
+      if (!unitNumber) {
+        return res.status(400).json({ message: "Unit number must be a positive integer" });
+      }
+      unit.unitNumber = unitNumber;
+    }
+    if (req.body.title !== undefined) {
+      const title = validTitle(req.body.title);
+      if (!title) return res.status(400).json({ message: "Unit title is required" });
+      unit.title = title;
+    }
+    if (req.body.description !== undefined) {
+      if (typeof req.body.description !== "string") {
+        return res.status(400).json({ message: "Description must be text" });
+      }
+      unit.description = req.body.description.trim();
+    }
+    if (req.body.order !== undefined) {
+      unit.order = Number(req.body.order) || 0;
+    }
+
+    try {
+      await unit.save();
+    } catch (error) {
+      if (isDuplicateKeyError(error)) {
+        return res.status(400).json({ message: "Unit number already exists" });
+      }
+      throw error;
+    }
+
+    res.json({ success: true, unit: toPlain(unit) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const deleteUnit = async (req, res, next) => {
+  try {
+    const { unitId } = req.params;
+    if (!isValidObjectId(unitId)) {
+      return res.status(400).json({ message: "Invalid unit id" });
+    }
+
+    const unit = await Unit.findOne({ _id: unitId, userId: req.user._id });
+    if (!unit) {
+      return res.status(404).json({ message: "Unit not found" });
+    }
+
+    await Chapter.deleteMany({ userId: req.user._id, unitId });
+    await Unit.deleteOne({ _id: unitId, userId: req.user._id });
+
+    res.json({ success: true, message: "Unit deleted" });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateSyllabusChapter = async (req, res, next) => {
+  try {
+    const { chapterId } = req.params;
+    if (!isValidObjectId(chapterId)) {
+      return res.status(400).json({ message: "Invalid chapter id" });
+    }
+
+    const chapter = await Chapter.findOne({
+      _id: chapterId,
+      userId: req.user._id,
+    });
+    if (!chapter) {
+      return res.status(404).json({ message: "Chapter not found" });
+    }
+
+    if (req.body.unitId !== undefined && req.body.unitId !== String(chapter.unitId)) {
+      if (!isValidObjectId(req.body.unitId)) {
+        return res.status(400).json({ message: "Invalid unit id" });
+      }
+      const unit = await Unit.findOne({
+        _id: req.body.unitId,
+        userId: req.user._id,
+        subjectId: chapter.subjectId,
+      });
+      if (!unit) {
+        return res.status(404).json({ message: "Unit not found for this subject" });
+      }
+      chapter.unitId = unit._id;
+    }
+
+    if (req.body.chapterNumber !== undefined) {
+      const chapterNumber = parsePositiveInteger(req.body.chapterNumber);
+      if (!chapterNumber) {
+        return res.status(400).json({ message: "Chapter number must be a positive integer" });
+      }
+      chapter.chapterNumber = chapterNumber;
+    }
+    if (req.body.title !== undefined) {
+      const title = validTitle(req.body.title);
+      if (!title) return res.status(400).json({ message: "Chapter title is required" });
+      chapter.title = title;
+    }
+    if (req.body.description !== undefined) {
+      if (typeof req.body.description !== "string") {
+        return res.status(400).json({ message: "Description must be text" });
+      }
+      chapter.description = req.body.description.trim();
+    }
+    if (req.body.estimatedHours !== undefined) {
+      const estimatedHours = parseHours(req.body.estimatedHours);
+      if (!estimatedHours) {
+        return res.status(400).json({ message: "Estimated hours must be at least 0.25" });
+      }
+      chapter.estimatedHours = estimatedHours;
+    }
+    if (req.body.order !== undefined) {
+      chapter.order = Number(req.body.order) || 0;
+    }
+
+    try {
+      await chapter.save();
+    } catch (error) {
+      if (isDuplicateKeyError(error)) {
+        return res.status(400).json({ message: "Chapter number already exists in this unit" });
+      }
+      throw error;
+    }
+
+    res.json({ success: true, chapter: toPlain(chapter) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const deleteSyllabusChapter = async (req, res, next) => {
+  try {
+    const { chapterId } = req.params;
+    if (!isValidObjectId(chapterId)) {
+      return res.status(400).json({ message: "Invalid chapter id" });
+    }
+
+    const chapter = await Chapter.findOneAndDelete({
+      _id: chapterId,
+      userId: req.user._id,
+    });
+    if (!chapter) {
+      return res.status(404).json({ message: "Chapter not found" });
+    }
+
+    res.json({ success: true, message: "Chapter deleted" });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export {
+  parseSyllabusText,
+  parseSyllabusPdf,
+  bulkSaveSyllabus,
+  getSyllabusBySubject,
+  createUnit,
+  createSyllabusChapter,
+  updateChapterStatus,
+  updateExamDate,
+  updateUnit,
+  deleteUnit,
+  updateSyllabusChapter,
+  deleteSyllabusChapter,
+};

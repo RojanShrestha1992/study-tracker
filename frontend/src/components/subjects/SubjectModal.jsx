@@ -32,6 +32,7 @@ const ICONS = [
 
 function SubjectModal({ isOpen, onClose, subject, onSuccess }) {
   const [name, setName] = useState("");
+  const [code, setCode] = useState("");
   const [color, setColor] = useState(COLORS[0]);
   const [icon, setIcon] = useState(ICONS[0]);
   const [loading, setLoading] = useState(false);
@@ -41,10 +42,12 @@ function SubjectModal({ isOpen, onClose, subject, onSuccess }) {
     if (subject) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setName(subject.name || "");
+      setCode(subject.code || "");
       setColor(subject.color || COLORS[0]);
       setIcon(subject.icon || ICONS[0]);
     } else {
       setName("");
+      setCode("");
       setColor(COLORS[0]);
       setIcon(ICONS[0]);
     }
@@ -65,11 +68,17 @@ function SubjectModal({ isOpen, onClose, subject, onSuccess }) {
       if (subject) {
         await api.put(`/api/subjects/${subject._id}`, {
           name: name.trim(),
+          code: code.trim(),
           color,
           icon,
         });
       } else {
-        await api.post("/api/subjects", { name: name.trim(), color, icon });
+        await api.post("/api/subjects", {
+          name: name.trim(),
+          code: code.trim(),
+          color,
+          icon,
+        });
       }
 
       addToast("Subject saved!", "success");
@@ -103,6 +112,18 @@ function SubjectModal({ isOpen, onClose, subject, onSuccess }) {
         </div>
 
         <div>
+          <label className="mb-2 block text-sm text-warmgray">
+            Course Code (optional)
+          </label>
+          <input
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-espresso outline-none"
+            placeholder="PHY-101"
+          />
+        </div>
+
+        <div>
           <label className="mb-2 block text-sm text-warmgray">Color</label>
           <div className="flex flex-wrap gap-2">
             {COLORS.map((item) => (
@@ -110,7 +131,7 @@ function SubjectModal({ isOpen, onClose, subject, onSuccess }) {
                 key={item}
                 type="button"
                 onClick={() => setColor(item)}
-                className={`h-10 w-10 rounded-full border-2 ${color === item ? "ring-2 ring-white" : "border-transparent"}`}
+                className={`h-10 w-10 rounded-full border-2 active:scale-95 ${color === item ? "ring-2 ring-white" : "border-transparent"}`}
                 style={{ backgroundColor: item }}
               />
             ))}
@@ -125,7 +146,7 @@ function SubjectModal({ isOpen, onClose, subject, onSuccess }) {
                 key={item}
                 type="button"
                 onClick={() => setIcon(item)}
-                className={`rounded-xl p-2 text-xl ${icon === item ? "bg-primary-light" : "bg-cream"}`}
+                className={`rounded-xl p-2 text-xl active:scale-95 ${icon === item ? "bg-primary-light" : "bg-cream"}`}
               >
                 <IconSymbol symbol={item} size={22} className="mx-auto" />
               </button>

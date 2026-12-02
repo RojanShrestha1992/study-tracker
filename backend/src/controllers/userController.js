@@ -1,5 +1,7 @@
 import crypto from "crypto";
 import User from "../models/User.js";
+import Subject from "../models/Subject.js";
+import Chapter from "../models/Chapter.js";
 import StudySession from "../models/StudySession.js";
 import Task from "../models/Task.js";
 import UserBadge from "../models/UserBadge.js";
@@ -113,6 +115,50 @@ export async function updateSettings(req, res, next) {
   }
 }
 
+export async function completeOnboarding(req, res, next) {
+  try {
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { hasCompletedOnboarding: true },
+      { new: true },
+    );
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.json({
+      success: true,
+      message: "Onboarding marked as completed",
+      hasCompletedOnboarding: true,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function resetOnboarding(req, res, next) {
+  try {
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { hasCompletedOnboarding: false },
+      { new: true },
+    );
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.json({
+      success: true,
+      message: "Onboarding reset successfully",
+      hasCompletedOnboarding: false,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function updateAvatar(req, res, next) {
   try {
     const { avatar } = req.body;
@@ -175,6 +221,7 @@ export async function deleteAccount(req, res, next) {
 
     await Promise.all([
       Subject.deleteMany({ userId }),
+      Chapter.deleteMany({ userId }),
       Task.deleteMany({ userId }),
       StudySession.deleteMany({ userId }),
       UserBadge.deleteMany({ userId }),

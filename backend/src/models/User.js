@@ -30,6 +30,10 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    totalStudyMinutes: {
+      type: Number,
+      default: 0,
+    },
     level: {
       type: Number,
       default: 1,
@@ -45,6 +49,11 @@ const userSchema = new mongoose.Schema(
     lastStudyDate: {
       type: Date,
       default: null,
+    },
+    hasCompletedOnboarding: {
+      type: Boolean,
+      default: false,
+      index: true,
     },
     settings: {
       workDuration: {

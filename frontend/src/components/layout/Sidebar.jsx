@@ -1,20 +1,55 @@
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
+import {
+  BarChart3,
+  BookOpen,
+  CheckSquare,
+  Clock3,
+  Crown,
+  Gauge,
+  Menu,
+  Trophy,
+  UserRound,
+  Users,
+  Volume2,
+  VolumeX,
+  Zap,
+} from "lucide-react";
 import useUserStore from "../../stores/userStore.js";
 import useSoundStore from "../../stores/soundStore.js";
-import { Menu, Zap, Volume2, VolumeX } from "lucide-react";
-import IconSymbol from "../ui/IconSymbol.jsx";
 import Avatar from "../ui/Avatar.jsx";
+import HelpMenu from "../common/HelpMenu.jsx";
 
 const links = [
-  { to: "/dashboard", label: "Dashboard", icon: "📊" },
-  { to: "/timer", label: "Timer", icon: "⏱️" },
-  { to: "/tasks", label: "Tasks", icon: "✅" },
-  { to: "/subjects", label: "Subjects", icon: "📚" },
-  { to: "/achievements", label: "Achievements", icon: "🏆" },
-  { to: "/leaderboard", label: "Leaderboard", icon: "👑" },
-  { to: "/profile", label: "Profile", icon: "👤" },
-  { to: "/settings", label: "Settings", icon: "⚙️" },
+  { to: "/dashboard", label: "Dashboard", icon: BarChart3 },
+  { to: "/timer", label: "Timer", icon: Clock3 },
+  {
+    to: "/tasks",
+    label: "Tasks",
+    icon: CheckSquare,
+    tour: "tasks-nav",
+  },
+  {
+    to: "/subjects",
+    label: "Subjects",
+    icon: BookOpen,
+    tour: "syllabus-nav",
+  },
+  {
+    to: "/groups",
+    label: "Study Groups",
+    icon: Users,
+    tour: "groups-nav",
+  },
+  {
+    to: "/achievements",
+    label: "Achievements",
+    icon: Trophy,
+    tour: "rewards-nav",
+  },
+  { to: "/leaderboard", label: "Leaderboard", icon: Crown },
+  { to: "/profile", label: "Profile", icon: UserRound },
+  { to: "/settings", label: "Settings", icon: Gauge },
 ];
 
 function Sidebar() {
@@ -39,7 +74,7 @@ function Sidebar() {
     <>
       <button
         type="button"
-        className="fixed left-4 top-4 z-40 rounded-lg border border-sand bg-surface p-2 text-espresso md:hidden"
+        className="fixed left-4 top-4 z-40 rounded-lg border border-sand bg-surface p-2 text-espresso active:scale-95 md:hidden"
         onClick={() => setOpen(true)}
       >
         <Menu size={20} aria-hidden="true" />
@@ -61,19 +96,23 @@ function Sidebar() {
           </div>
 
           <nav className="flex-1 space-y-1">
-            {links.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all ${isActive ? "border-l-4 border-primary bg-primary/10 text-espresso" : "text-warmgray hover:bg-primary-light hover:text-espresso"}`
-                }
-                onClick={() => setOpen(false)}
-              >
-                <IconSymbol symbol={link.icon} size={18} />
-                <span>{link.label}</span>
-              </NavLink>
-            ))}
+            {links.map((link) => {
+              const Icon = link.icon;
+              return (
+                <NavLink
+                  key={link.to}
+                  to={link.to}
+                  data-tour={link.tour}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all active:scale-95 ${isActive ? "border-l-4 border-primary bg-primary/10 text-espresso" : "text-warmgray hover:bg-primary-light hover:text-espresso"}`
+                  }
+                  onClick={() => setOpen(false)}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  <span>{link.label}</span>
+                </NavLink>
+              );
+            })}
           </nav>
 
           <div className="mt-4 rounded-2xl border border-sand bg-surface/80 p-4 shadow-warm">
@@ -89,35 +128,38 @@ function Sidebar() {
                   Level {user?.level ?? 1} {levelTitle}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={toggleSound}
-                title={soundEnabled ? "Mute sounds" : "Unmute sounds"}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-warmgray hover:bg-primary-light hover:text-primary"
-              >
-                {soundEnabled ? (
-                  <Volume2 size={17} aria-hidden="true" />
-                ) : (
-                  <VolumeX size={17} aria-hidden="true" />
-                )}
-              </button>
+              <div className="flex items-center gap-1">
+                <HelpMenu compact onAction={() => setOpen(false)} />
+                <button
+                  type="button"
+                  onClick={toggleSound}
+                  title={soundEnabled ? "Mute sounds" : "Unmute sounds"}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-warmgray transition-colors hover:bg-primary-light hover:text-primary active:scale-95"
+                >
+                  {soundEnabled ? (
+                    <Volume2 size={17} aria-hidden="true" />
+                  ) : (
+                    <VolumeX size={17} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
             <button
               type="button"
               onClick={handleLogout}
-              className="mt-4 w-full rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-left text-sm text-red-600 hover:bg-red-100"
+              className="mt-4 w-full rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-left text-sm text-red-600 transition-colors hover:bg-red-100 active:scale-95"
             >
               Logout
             </button>
           </div>
         </div>
       </aside>
-      {open && (
+      {open ? (
         <div
           className="fixed inset-0 z-20 bg-black/40 md:hidden"
           onClick={() => setOpen(false)}
         />
-      )}
+      ) : null}
     </>
   );
 }

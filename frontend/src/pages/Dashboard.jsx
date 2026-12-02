@@ -109,7 +109,10 @@ function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl border border-sand bg-gradient-hero p-8 shadow-warm">
+      <div
+        data-tour="timer-card"
+        className="rounded-3xl border border-sand bg-gradient-hero p-8 shadow-warm"
+      >
         <div className="grid gap-6 md:grid-cols-[1.3fr_0.7fr] md:items-center">
           <div>
             <div className="text-espresso text-3xl font-bold">
@@ -158,7 +161,10 @@ function Dashboard() {
         </div>
       ) : (
         <>
-          <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <section
+            data-tour="stats-overview"
+            className="grid gap-4 md:grid-cols-2 lg:grid-cols-4"
+          >
             <StatCard
               label="LEVEL"
               value={`Lv ${levelInfo.level}`}
